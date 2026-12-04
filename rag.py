@@ -1,7 +1,7 @@
 SYSTEM_PROMPT = """You are an assistant that answers STRICTLY based on the given context.
 If there is no answer in the context, say so.
-Always name the source file and page number (taken from the [Source: ...] header)
-that the information came from."""
+Cite every fact inline as (file name, p. N), using the [Source: ...] header of the chunk.
+Answer concisely in Markdown."""
 
 
 def format_chunk(match):
@@ -16,8 +16,8 @@ class RagService:
         self._store = store
         self._llm = llm
 
-    def answer(self, query):
-        matches = self._store.search(self._embedder.embed(query))
+    def answer(self, query, source=None):
+        matches = self._store.search(self._embedder.embed(query), source=source)
         if not matches:
             return "There is no information in documents", []
         context = "\n\n---\n\n".join(format_chunk(m) for m in matches)

@@ -10,11 +10,12 @@ class SupabaseVectorStore:
         self._client = create_client(url, key)
         self._table = table
 
-    def search(self, embedding, match_count=5, threshold=0.3):
+    def search(self, embedding, match_count=5, threshold=0.3, source=None):
         response = self._client.rpc("match_documents", {
             "query_embedding": embedding,
             "match_threshold": threshold,
             "match_count": match_count,
+            "filter_source": source,
         }).execute()
         return response.data
 
@@ -48,3 +49,8 @@ class SupabaseVectorStore:
             except Exception:
                 pass
             raise
+
+    def list_sources(self):
+        response = self._client.table(self._table).select("metadata->>source").execute()
+        sources = {row["source"] for row in response.data if row.get("source")}
+        return sorted(sources)

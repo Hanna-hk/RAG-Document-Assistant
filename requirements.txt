@@ -7,3 +7,6 @@ groq
 pytest
 pytest-mock
 numpy
+fastapi
+uvicorn
+python-multipart
