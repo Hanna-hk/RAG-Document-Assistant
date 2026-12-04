@@ -1,53 +1,44 @@
-import os
+import logging
+
 from PyPDF2 import PdfReader
-from sentence_transformers import SentenceTransformer
-from supabase import create_client
-from dotenv import load_dotenv
+
 from utils import chunk_text
 
-load_dotenv()
+logger = logging.getLogger(__name__)
 
-supabase = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"))
-model = SentenceTransformer("all-MiniLM-L6-v2")
+class DocumentIngestor:
+    def __init__(self, embedder, store, chunk_size = 500, overlap=50):
+        self._embedder = embedder
+        self._store = store
+        self._chunk_size = chunk_size
+        self._overlap = overlap
+    def ingest(self, file, filename):
+        """Parse a PDF, chunk it, embed it, and store it. Returns the chunk count.
 
-def process_pdf(filepath, original_name=None):
-    """
-        Parse a PDF file, split its text into overlapping chunks, generate
-        embeddings for each chunk, and store the results in Supabase.
-
-        Any existing chunks previously stored for the same source filename
-        are deleted first, so re-ingesting a document replaces its old data
-        instead of duplicating it.
-
-        Args:
-            filepath (str): Path to the PDF file on disk to read from.
-            original_name (str, optional): Human-readable filename to store
-                in the metadata (e.g. the name the user originally uploaded).
-                Falls back to the basename of `filepath` if not provided.
-                Useful when `filepath` points to a temporary file with a
-                randomly generated name.
-
-        Returns:
-            None
+            Args:
+                file: A path or any file-like object with the PDF bytes
+                        (e.g. a Streamlit UploadedFile or io.BytesIO).
+                filename: Name stored in the metadata as the document's source.
         """
-    filename = original_name or os.path.basename(filepath)
+        reader = PdfReader(file)
+        items = []  # (chunk_text, page_number)
+        for page_number, page in enumerate(reader.pages, start=1):
+            text = (page.extract_text() or "").replace("\x00", "")
+            for chunk in chunk_text(text, self._chunk_size, self._overlap):
+                items.append((chunk, page_number))
 
-    supabase.table("documents").delete().eq("metadata->>source", filename).execute()
-    reader = PdfReader(filepath)
-    full_text = ""
-    for page in reader.pages:
-        full_text += page.extract_text() + "\n"
+        if not items:
+            raise ValueError("No extractable text found (scanned PDF?)")
 
-    chunks = chunk_text(full_text.replace("\x00", ""))
-    embeddings = model.encode(chunks).tolist()
-    rows = [
-        {
-            "content":chunk,
-            "metadata":{"source": os.path.basename(filepath)},
-            "embedding": emb
-        }
-        for chunk, emb in zip(chunks, embeddings)
-    ]
-
-    supabase.table("documents").insert(rows).execute()
-    print(f"Downloaded {len(rows)} chunks from {filepath}")
+        embeddings = self._embedder.embed_many([chunk for chunk, _ in items])
+        rows = [
+            {
+                "content": chunk,
+                "metadata": {"source": filename, "page": page_number},
+                "embedding": emb,
+            }
+            for (chunk, page_number), emb in zip(items, embeddings)
+        ]
+        self._store.replace_document(filename, rows)
+        logger.info("Stored %d chunks from %s", len(rows), filename)
+        return len(rows)

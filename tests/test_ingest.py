@@ -1,36 +1,43 @@
 from unittest.mock import MagicMock
-import ingest
-import numpy as np
 
-def test_process_pdf_calls_insert(mocker, tmp_path):
-    """
-        Verify that `process_pdf` inserts data into Supabase after processing a PDF.
+import pytest
 
-        Mocks out all external dependencies (PdfReader, the embedding model,
-        and the Supabase client) so the test runs in isolation without needing
-        a real PDF file, model weights, or network access. Asserts that the
-        Supabase "insert" call is made exactly once, confirming that the
-        ingestion pipeline (read -> chunk -> embed -> store) completes and
-        reaches the database write step.
-
-        Args:
-            mocker: pytest-mock fixture used to patch dependencies.
-            tmp_path: pytest built-in fixture providing a temporary directory.
-    """
-    mock_page = MagicMock()
-    mock_page.extract_text.return_value = "Some test content here."
-
-    mock_reader = MagicMock()
-    mock_reader.pages =[mock_page]
-
-    mocker.patch("ingest.PdfReader", return_value=mock_reader)
-    mocker.patch.object(ingest.model, "encode", return_value=np.array([[0.1, 0.2, 0.3]]))
-
-    mock_table = MagicMock()
-    mocker.patch.object(ingest.supabase, "table", return_value=mock_table)
+from ingest import DocumentIngestor
 
 
-    mock_table.insert.return_value.execute.return_value = MagicMock()
+class FakeEmbedder:
+    def embed_many(self, texts):
+        return [[0.1, 0.2, 0.3] for _ in texts]
 
-    ingest.process_pdf("fake.pdf")
-    mock_table.insert.assert_called_once()
+
+class FakeStore:
+    def replace_document(self, source, rows):
+        self.source = source
+        self.rows = rows
+
+
+def patch_reader(mocker, pages_text):
+    pages = []
+    for text in pages_text:
+        page = MagicMock()
+        page.extract_text.return_value = text
+        pages.append(page)
+    reader = MagicMock()
+    reader.pages = pages
+    mocker.patch("ingest.PdfReader", return_value=reader)
+
+
+def test_ingest_stores_chunks_with_page_numbers(mocker):
+    patch_reader(mocker, ["first page text", "second page text"])
+    store = FakeStore()
+    count = DocumentIngestor(FakeEmbedder(), store).ingest("ignored", "doc.pdf")
+
+    assert count == 2
+    assert store.source == "doc.pdf"
+    assert [r["metadata"]["page"] for r in store.rows] == [1, 2]
+
+
+def test_ingest_raises_when_no_text(mocker):
+    patch_reader(mocker, [None, ""])
+    with pytest.raises(ValueError):
+        DocumentIngestor(FakeEmbedder(), FakeStore()).ingest("ignored", "scan.pdf")
