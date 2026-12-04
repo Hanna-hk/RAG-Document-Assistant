@@ -42,13 +42,10 @@ The project provides two interfaces backed by the same core RAG pipeline:
 ├── utils.py                # Overlapping word-based text chunker
 ├── frontend/               # React + Vite SPA
 │   └── src/
-│       ├── App.jsx         # Document state, active source filter, layout
-│       ├── UploadForm.jsx  # PDF file uploader with status feedback
-│       ├── Chat.jsx        # Conversational Q&A interface
-│       ├── Sources.jsx     # Collapsible source & similarity chips
-│       ├── api.js          # Fetch client for FastAPI endpoints
+│       ├── App.jsx         # Single-file UI: upload, document filter, chat & sources
 │       ├── App.css         # Component styles
-│       └── index.css       # Theme variables and base styles
+│       ├── index.css       # Theme variables and base styles
+│       └── main.jsx        # React entry point
 ├── tests/
 │   ├── __init__.py
 │   ├── test_ingest.py      # Unit tests for ingestion pipeline
@@ -56,92 +53,3 @@ The project provides two interfaces backed by the same core RAG pipeline:
 │   └── test_utils.py       # Unit tests for text chunking
 ├── requirements.txt
 └── .env                    # Environment variables (not committed)
-```
-
-## How It Works
-
-1. **Ingestion (`ingest.py`)**: A PDF is parsed page by page (`pypdf`), null bytes are stripped, and text is split into overlapping chunks (`utils.py`, default `chunk_size=150`, `overlap=30`). Each chunk is embedded (`embedders.py`) and inserted into Supabase (`stores.py`), replacing any older chunks with the same filename.
-2. **Retrieval (`rag.py`)**: The user's question is embedded with a `query:` prefix and matched against stored vectors via the Supabase `match_documents` RPC function, optionally filtered by `source` filename.
-3. **Generation (`rag.py`, `llm.py`)**: Top matching chunks are formatted with `[Source: filename, page N]` headers and sent to the Groq LLM with a strict grounding system prompt.
-
-## Setup
-
-### Prerequisites
-
-- **Python 3.10+** and **Node.js 18+**
-- A [Supabase](https://supabase.com/) project with:
-  - The `pgvector` extension enabled
-  - A `documents` table (`id`, `content`, `metadata` JSONB, `embedding` vector)
-  - A `match_documents(query_embedding, match_threshold, match_count, filter_source)` RPC function
-- A [Groq API](https://groq.com/) key
-
-### 1. Backend Installation
-
-```bash
-git clone https://github.com/Hanna-hk/RAG-Document-Assistant.git
-cd RAG-Document-Assistant
-pip install -r requirements.txt
-```
-
-Create a `.env` file in the project root:
-
-```env
-SUPABASE_URL=your-supabase-project-url
-SUPABASE_KEY=your-supabase-service-or-anon-key
-GROQ_API_KEY=your-groq-api-key
-GROQ_MODEL=openai/gpt-oss-120b
-```
-
-### 2. Frontend Installation
-
-```bash
-cd frontend
-npm install
-```
-
-## Running the Application
-
-### Option A: React + FastAPI (Recommended)
-
-Start the FastAPI backend on port `8000`:
-
-```bash
-uvicorn main:app --reload
-```
-
-In a second terminal, start the Vite dev server on port `5173`:
-
-```bash
-cd frontend
-npm run dev
-```
-
-Open `http://localhost:5173` in your browser, upload one or more PDFs, and ask questions.
-
-### Option B: Streamlit UI
-
-```bash
-streamlit run app.py
-```
-
-Open `http://localhost:8501` in your browser.
-
-## API Reference
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/documents` | Returns a sorted list of distinct ingested PDF filenames. |
-| `POST` | `/documents` | Accepts `multipart/form-data` (`file`), ingests the PDF, and returns `{ "filename", "chunks" }`. |
-| `POST` | `/ask` | Accepts `{ "question": str, "source": str \| null }` and returns `{ "answer", "sources" }`. |
-
-## Testing
-
-Core backend modules (chunking, ingestion, retrieval, and answer generation) are covered by unit tests with external services mocked:
-
-```bash
-pytest
-```
-
-## Author
-
-Hanna Krechyk
