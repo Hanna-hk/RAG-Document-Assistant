@@ -12,7 +12,9 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-from rag import GroqLLMClient, SentenceTransformerEmbedder, SupabaseVectorStore
+from embedders import SentenceTransformerEmbedder
+from stores import SupabaseVectorStore
+from llm import GroqLLMClient
 from ingest import DocumentIngestor
 from rag import RagService
 

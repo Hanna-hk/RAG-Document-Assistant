@@ -1,7 +1,6 @@
 import logging
 
-from PyPDF2 import PdfReader
-
+from pypdf import PdfReader
 from utils import chunk_text
 
 logger = logging.getLogger(__name__)
