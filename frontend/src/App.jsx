@@ -2,31 +2,68 @@ import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
 
-const API_URL = "http://localhost:8000";
+/**
+ * Base URL for the FastAPI backend.
+ * Falls back to local development server when VITE_API_URL is not set.
+ */
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
+/**
+ * Parse a FastAPI JSON error response into a human-readable string.
+ */
+async function extractErrorMessage(response, fallbackMessage) {
+  try {
+    const data = await response.json();
+    if (data?.detail) {
+      return typeof data.detail === "string"
+        ? data.detail
+        : JSON.stringify(data.detail);
+    }
+  } catch {
+    // Response body is not valid JSON; fall back to status text
+  }
+  return `${fallbackMessage} (HTTP ${response.status})`;
+}
 
 export default function App() {
-  const [files, setFiles] = useState([]);
-  const [activeFile, setActiveFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-
-  const [messages, setMessages] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [selectedSource, setSelectedSource] = useState("");
   const [question, setQuestion] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
+  const [error, setError] = useState("");
 
-  // Loading list of pdf
+  /**
+   * Fetch all indexed document filenames on initial mount.
+   */
+  const fetchDocuments = async () => {
+    try {
+      const res = await fetch(`${API_URL}/documents`);
+      if (!res.ok) {
+        throw new Error(await extractErrorMessage(res, "Failed to load documents"));
+      }
+      const data = await res.json();
+      setDocuments(data);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   useEffect(() => {
-    fetch(`${API_URL}/documents`)
-      .then((res) => res.json())
-      .then((data) => setFiles(data.documents || []))
-      .catch(console.error);
+    fetchDocuments();
   }, []);
 
-  // Loading new PDF
-  async function handleUpload(e) {
-    const file = e.target.files[0];
+  /**
+   * Upload a PDF file to POST /documents and refresh the document filter list.
+   */
+  const handleUpload = async (event) => {
+    const file = event.target.files?.[0];
     if (!file) return;
 
-    setUploading(true);
+    setError("");
+    setIsUploading(true);
+
     const formData = new FormData();
     formData.append("file", file);
 
@@ -35,121 +72,148 @@ export default function App() {
         method: "POST",
         body: formData,
       });
-      if (!res.ok) throw new Error("Upload failed");
 
-      const data = await res.json();
-      setFiles((prev) => (prev.includes(data.filename) ? prev : [...prev, data.filename]));
-      setActiveFile(data.filename);
+      if (!res.ok) {
+        throw new Error(await extractErrorMessage(res, "Upload failed"));
+      }
+
+      const result = await res.json();
+      await fetchDocuments();
+      setSelectedSource(result.filename);
     } catch (err) {
-      alert(err.message);
+      setError(err.message);
     } finally {
-      setUploading(false);
+      setIsUploading(false);
+      // Reset input so the same filename can be re-uploaded to trigger replacement
+      event.target.value = "";
     }
-  }
+  };
 
-  // Question sending
-  async function handleAsk(e) {
-    e.preventDefault();
-    if (!question.trim() || loading) return;
+  /**
+   * Submit a user question to POST /ask and append both user and assistant messages.
+   */
+  const handleAsk = async (event) => {
+    event.preventDefault();
+    const trimmed = question.trim();
+    if (!trimmed || isAsking) return;
 
-    const userText = question;
-    setMessages((prev) => [...prev, { role: "user", text: userText }]);
+    setError("");
+    const userMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: trimmed,
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
     setQuestion("");
-    setLoading(true);
+    setIsAsking(true);
 
     try {
       const res = await fetch(`${API_URL}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: userText, source: activeFile }),
+        body: JSON.stringify({
+          question: trimmed,
+          source: selectedSource || null,
+        }),
       });
-      const data = await res.json();
 
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", text: data.answer, sources: data.sources || [] },
-      ]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", text: "Error connecting to server.", sources: [] },
-      ]);
+      if (!res.ok) {
+        throw new Error(await extractErrorMessage(res, "Failed to get answer"));
+      }
+
+      const data = await res.json();
+      const assistantMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: data.answer,
+        sources: data.sources || [],
+      };
+      setMessages((prev) => [...prev, assistantMessage]);
+    } catch (err) {
+      setError(err.message);
     } finally {
-      setLoading(false);
+      setIsAsking(false);
     }
-  }
+  };
 
   return (
-    <div className="app">
-      <header className="header">
+    <div className="app-container">
+      <header className="app-header">
         <h1>RAG Document Assistant</h1>
-        <p>Upload a PDF and ask questions</p>
+        <div className="controls">
+          <label className="upload-btn">
+            {isUploading ? "Uploading..." : "Upload PDF"}
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={handleUpload}
+              disabled={isUploading}
+              hidden
+            />
+          </label>
+
+          <select
+            value={selectedSource}
+            onChange={(e) => setSelectedSource(e.target.value)}
+            aria-label="Filter by document"
+          >
+            <option value="">All documents</option>
+            {documents.map((doc) => (
+              <option key={doc} value={doc}>
+                {doc}
+              </option>
+            ))}
+          </select>
+        </div>
       </header>
 
-      {/*Uploading file */}
-      <section className="card">
-        <label className="upload-btn">
-          {uploading ? "Uploading..." : "Choose PDF"}
-          <input type="file" accept="application/pdf" onChange={handleUpload} hidden disabled={uploading} />
-        </label>
+      {error && (
+        <div className="error-banner" role="alert">
+          {error}
+        </div>
+      )}
 
-        {files.length > 0 && (
-          <div className="chips" style={{ marginTop: "0.75rem" }}>
-            <button
-              className={`chip ${activeFile === null ? "active" : ""}`}
-              onClick={() => setActiveFile(null)}
-            >
-              All ({files.length})
-            </button>
-            {files.map((f) => (
-              <button
-                key={f}
-                className={`chip ${activeFile === f ? "active" : ""}`}
-                onClick={() => setActiveFile(f)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Chat */}
-      <section className="card">
-        <div className="messages">
-          {messages.length === 0 && <p className="empty">No messages yet.</p>}
-
-          {messages.map((m, i) => (
-            <div key={i} className={`bubble ${m.role}`}>
-              <ReactMarkdown>{m.text}</ReactMarkdown>
-
-              {m.sources?.length > 0 && (
-                <details className="sources">
-                  <summary>Sources ({m.sources.length})</summary>
-                  <div className="chips">
-                    {m.sources.map((s, idx) => (
-                      <span key={idx} className="chip">
-                        {s.metadata.source}, p. {s.metadata.page} ({s.similarity.toFixed(2)})
-                      </span>
-                    ))}
-                  </div>
-                </details>
+      <main className="chat-window">
+        {messages.map((msg) => (
+          <div key={msg.id} className={`message ${msg.role}`}>
+            <div className="message-content">
+              {msg.role === "assistant" ? (
+                <ReactMarkdown>{msg.content}</ReactMarkdown>
+              ) : (
+                <p>{msg.content}</p>
               )}
             </div>
-          ))}
 
-          {loading && <p className="typing">Thinking...</p>}
-        </div>
+            {msg.sources && msg.sources.length > 0 && (
+              <details className="sources-box">
+                <summary>Sources ({msg.sources.length})</summary>
+                <ul>
+                  {msg.sources.map((src, idx) => (
+                    <li key={`${msg.id}-${src.source}-${src.page}-${idx}`}>
+                      <strong>{src.source}</strong> — p. {src.page} (similarity:{" "}
+                      {Number(src.similarity).toFixed(3)})
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        ))}
+      </main>
 
-        <form className="chat-form" onSubmit={handleAsk}>
-          <input
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask a question..."
-          />
-          <button type="submit" disabled={loading}>Ask</button>
-        </form>
-      </section>
+      <form className="chat-form" onSubmit={handleAsk}>
+        <input
+          type="text"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Ask a question about your documents..."
+          disabled={isAsking}
+        />
+        <button type="submit" disabled={isAsking || !question.trim()}>
+          {isAsking ? "Thinking..." : "Ask"}
+        </button>
+      </form>
     </div>
   );
 }

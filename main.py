@@ -1,9 +1,18 @@
+"""
+FastAPI backend for the RAG Document Assistant.
+
+Exposes endpoints for PDF ingestion, document listing, and grounded Q&A.
+Core services are wired via dependency injection at startup so providers
+(embedder, vector store, LLM) can be swapped or mocked without altering routes.
+"""
+
 import os
+from typing import Optional
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from embedders import SentenceTransformerEmbedder
 from ingest import DocumentIngestor
@@ -13,42 +22,148 @@ from stores import SupabaseVectorStore
 
 load_dotenv()
 
-app = FastAPI(title="RAG Document Assistant")
+# --- Configuration ---
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
+ALLOWED_CONTENT_TYPES = {"application/pdf", "application/x-pdf"}
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
 
-# Allow the React dev server (different port = different origin) to call this API
+# --- Dependency Injection Setup ---
+embedder = SentenceTransformerEmbedder()
+store = SupabaseVectorStore(
+    url=os.environ["SUPABASE_URL"],
+    key=os.environ["SUPABASE_KEY"],
+)
+llm = GroqLLMClient(
+    api_key=os.environ["GROQ_API_KEY"],
+    model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+)
+
+ingestor = DocumentIngestor(
+    embedder=embedder,
+    store=store,
+    chunk_size=150,
+    overlap=30,
+)
+rag_service = RagService(embedder=embedder, store=store, llm=llm)
+
+# --- FastAPI Application ---
+app = FastAPI(
+    title="RAG Document Assistant",
+    description="Upload PDFs and ask grounded questions with page-level citations.",
+    version="1.0.0",
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Built once at startup, same idea as @st.cache_resource
-embedder = SentenceTransformerEmbedder()
-store = SupabaseVectorStore(os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"])
-llm = GroqLLMClient(os.environ["GROQ_API_KEY"], os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"))
-ingestor = DocumentIngestor(embedder, store, chunk_size=150, overlap=30)
-rag = RagService(embedder, store, llm)
 
-
+# --- Request / Response Schemas ---
 class AskRequest(BaseModel):
-    question: str
-    source: str | None = None
+    question: str = Field(..., min_length=1, description="Natural language query.")
+    source: Optional[str] = Field(
+        default=None,
+        description="Optional filename filter to restrict retrieval to one document.",
+    )
 
 
-@app.post("/documents")
-def upload_document(file: UploadFile = File(...)):
+class SourceItem(BaseModel):
+    source: str
+    page: int
+    similarity: float
+
+
+class AskResponse(BaseModel):
+    answer: str
+    sources: list[SourceItem]
+
+
+class UploadResponse(BaseModel):
+    filename: str
+    chunks: int
+
+
+# --- API Endpoints ---
+@app.get("/documents", response_model=list[str])
+def list_documents() -> list[str]:
+    """Return all unique document filenames currently indexed in pgvector."""
     try:
-        count = ingestor.ingest(file.file, filename=file.filename)
-    except ValueError as e:  # e.g. scanned PDF with no text
-        raise HTTPException(status_code=400, detail=str(e))
-    return {"filename": file.filename, "chunks": count}
+        return store.list_sources()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to fetch documents: {exc}",
+        ) from exc
 
-@app.post("/ask")
-def ask(request: AskRequest):
-    answer, sources = rag.answer(request.question, source=request.source)
-    return {"answer": answer, "sources": sources}
 
-@app.get("/documents")
-def list_documents():
-    return {"documents": store.list_sources()}
+@app.post("/documents", response_model=UploadResponse)
+async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
+    """Validate, parse, chunk, embed, and store an uploaded PDF document."""
+    filename = file.filename or ""
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only .pdf files are supported.",
+        )
+
+    if file.content_type and file.content_type not in ALLOWED_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail=f"Unsupported media type: {file.content_type}. Expected application/pdf.",
+        )
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty.",
+        )
+
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"File exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB upload limit.",
+        )
+
+    try:
+        num_chunks = ingestor.ingest_bytes(content, filename)
+    except ValueError as exc:
+        # Raised when pypdf finds no extractable text (e.g., scanned PDF)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Document ingestion failed: {exc}",
+        ) from exc
+
+    return UploadResponse(filename=filename, chunks=num_chunks)
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask_question(payload: AskRequest) -> AskResponse:
+    """Retrieve relevant chunks and generate a grounded answer with citations."""
+    question = payload.question.strip()
+    if not question:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Question must not be empty.",
+        )
+
+    try:
+        result = rag_service.answer(question, source=payload.source)
+        return AskResponse(**result)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate answer: {exc}",) from exc
