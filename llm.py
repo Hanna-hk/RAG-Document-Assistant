@@ -15,6 +15,6 @@ class GroqLLMClient:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_message},
             ],
-            temprature=0.1
+            temperature=0.1
         )
         return completion.choices[0].message.content

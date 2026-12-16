@@ -1,0 +1,114 @@
+[
+  {
+    "id": "q01",
+    "question": "In what year did the Maple Street Library open and what was the building previously used for?",
+    "expected_answer": "It opened in 1987 in a former post office.",
+    "expected_facts": ["1987", "post office"],
+    "expected_page": 1,
+    "answerable": true
+  },
+  {
+    "id": "q02",
+    "question": "What are the library's opening hours on Saturday, and when are the last new visitors admitted?",
+    "expected_answer": "It is open on Saturday from 10:00 to 15:00, and the last new visitors are admitted 30 minutes before closing.",
+    "expected_facts": ["10:00", "15:00", "thirty minutes", "30"],
+    "expected_page": 2,
+    "answerable": true
+  },
+  {
+    "id": "q03",
+    "question": "How much does an annual membership cost for visitors from other towns?",
+    "expected_answer": "Visitors from other towns pay an annual fee of 12 euros.",
+    "expected_facts": ["12"],
+    "expected_page": 3,
+    "answerable": true
+  },
+  {
+    "id": "q04",
+    "question": "How many books can a member borrow at one time and what is the standard loan period?",
+    "expected_answer": "A member may borrow up to 8 books at one time for a standard loan period of 21 days.",
+    "expected_facts": ["eight", "8", "21"],
+    "expected_page": 4,
+    "answerable": true
+  },
+  {
+    "id": "q05",
+    "question": "What is the daily late fee per book and when is borrowing paused?",
+    "expected_answer": "The late fee is 0.20 euros per day, and borrowing is paused when unpaid fees reach 10 euros.",
+    "expected_facts": ["0.20", "10"],
+    "expected_page": 5,
+    "answerable": true
+  },
+  {
+    "id": "q06",
+    "question": "How many study rooms are there, how many people do they seat, and are hot meals allowed?",
+    "expected_answer": "There are 4 study rooms on the second floor, each seating up to 6 people. Hot meals are not permitted.",
+    "expected_facts": ["four", "4", "six", "6", "hot meals"],
+    "expected_page": 6,
+    "answerable": true
+  },
+  {
+    "id": "q07",
+    "question": "How much does black and white printing cost compared to colour printing?",
+    "expected_answer": "Black and white printing costs 0.10 euros per page, and colour printing costs 0.50 euros per page.",
+    "expected_facts": ["0.10", "0.50"],
+    "expected_page": 7,
+    "answerable": true
+  },
+  {
+    "id": "q08",
+    "question": "When does story hour take place in the children's area and what is the age rule for accompaniment?",
+    "expected_answer": "Story hour takes place every Wednesday at 16:00, and children under ten must be accompanied by an adult.",
+    "expected_facts": ["wednesday", "16:00", "ten", "10"],
+    "expected_page": 8,
+    "answerable": true
+  },
+  {
+    "id": "q09",
+    "question": "Who is the volunteer coordinator and how many hours a month are volunteers asked to give?",
+    "expected_answer": "The coordinator is Ms. Ellen Ward, and volunteers are asked to give at least 3 hours a month.",
+    "expected_facts": ["ellen ward", "three", "3"],
+    "expected_page": 9,
+    "answerable": true
+  },
+  {
+    "id": "q10",
+    "question": "When are book donations received and what happens to donated books not added to the collection?",
+    "expected_answer": "Donations are received on Friday afternoons at the front desk, and books not added are offered at the spring book sale.",
+    "expected_facts": ["friday", "spring book sale"],
+    "expected_page": 10,
+    "answerable": true
+  },
+  {
+    "id": "neg01",
+    "question": "What is the telephone number or email address of the Maple Street Library?",
+    "expected_answer": "There is no information in documents",
+    "expected_facts": [],
+    "expected_page": null,
+    "answerable": false
+  },
+  {
+    "id": "neg02",
+    "question": "Does the library lend DVDs, video games, or e-books?",
+    "expected_answer": "There is no information in documents",
+    "expected_facts": [],
+    "expected_page": null,
+    "answerable": false
+  },
+  {
+    "id": "neg03",
+    "question": "What is the salary of the volunteer coordinator Ms. Ellen Ward?",
+    "expected_answer": "There is no information in documents",
+    "expected_facts": [],
+    "expected_page": null,
+    "answerable": false
+  },
+  {
+    "id": "neg04",
+    "question": "Is there car parking or a bicycle rack outside the library?",
+    "expected_answer": "There is no information in documents",
+    "expected_facts": [],
+    "expected_page": null,
+    "answerable": false
+  }
+]
