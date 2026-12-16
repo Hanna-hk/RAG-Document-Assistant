@@ -1,12 +1,21 @@
-streamlit
-pypdf
-sentence-transformers
-supabase
-python-dotenv
-groq
-pytest
-pytest-mock
-numpy
-fastapi
-uvicorn
-python-multipart
+# --- Backend API & Server ---
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+python-multipart>=0.0.9,<1.0.0
+
+# --- Alternative Local UI ---
+streamlit>=1.38.0,<2.0.0
+
+# --- Document Parsing & Embeddings ---
+pypdf>=5.0.0,<6.0.0
+sentence-transformers>=3.0.0,<4.0.0
+numpy>=1.26.0,<3.0.0
+
+# --- Vector Store & LLM ---
+supabase>=2.7.0,<3.0.0
+groq>=0.11.0,<1.0.0
+
+# --- Configuration & Testing ---
+python-dotenv>=1.0.1,<2.0.0
+pytest>=8.0.0,<9.0.0
+pytest-mock>=3.14.0,<4.0.0

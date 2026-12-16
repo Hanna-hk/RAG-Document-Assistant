@@ -10,7 +10,7 @@ class SupabaseVectorStore:
         self._client = create_client(url, key)
         self._table = table
 
-    def search(self, embedding, match_count=5, threshold=0.3, source=None):
+    def search(self, embedding, match_count=5, threshold=0.8, source=None):
         response = self._client.rpc("match_documents", {
             "query_embedding": embedding,
             "match_threshold": threshold,
