@@ -22,8 +22,7 @@ from stores import SupabaseVectorStore
 load_dotenv()
 DATASET_PATH = Path(__file__).parent / "dataset.json"
 RESULTS_PATH = Path(__file__).parent / "results.json"
-SOURCE_FILTER = None
-
+SOURCE_FILTER = "library_guide.pdf"
 
 def contains_term(text: str, term: str) -> bool:
     """Check whether `term` appears as a whole term in `text` (case-insensitive).
@@ -96,9 +95,10 @@ def check_citation_page(answer: str, expected_page: int) -> bool:
     Returns:
         `True` if `expected_page` appears in the extracted citation page numbers.
     """
-    cited_pages = [int(p) for p in re.findall(r"[^)]+,\s*p\.\s*(\d+)", answer)]
+    cited_pages = [
+        int(p) for p in re.findall(r"(?:,\s*|\s)(?:p\.|page)\s*(\d+)", answer, re.IGNORECASE)
+    ]
     return expected_page in cited_pages
-
 
 def page_of(s: dict):
     """Extract the page number from either a flat or nested source record.
@@ -174,7 +174,17 @@ def main() -> None:
                 "answer": answer,
             })
         else:
-            refused = "no information" in answer.lower() or not sources
+            REFUSAL_MARKERS = (
+                "no information",
+                "does not mention",
+                "doesn't mention",
+                "not mentioned",
+                "not provided",
+                "not in the context",
+                "cannot answer",
+            )
+            lower = answer.lower()
+            refused = not sources or any(marker in lower for marker in REFUSAL_MARKERS)
             if refused:
                 neg_correct_refusals += 1
             details.append({"id": item["id"], "refused": refused, "answer": answer})

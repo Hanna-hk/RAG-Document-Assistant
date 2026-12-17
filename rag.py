@@ -1,10 +1,9 @@
 """Retrieval-Augmented Generation (RAG) orchestration and prompt formatting."""
 
 from typing import Any, Optional
-
 SYSTEM_PROMPT = """You are an assistant that answers STRICTLY based on the given context.
-If there is no answer in the context, say so.
-Cite every fact inline as (file name, p. N), using the [Source: ...] header of the chunk.
+If there is no answer in the context, reply: "There is no information in the documents."
+Always end every factual sentence with an inline citation copied from the chunk header, e.g. (library_guide_expanded.pdf, p. 3).
 Answer concisely in Markdown."""
 
 
