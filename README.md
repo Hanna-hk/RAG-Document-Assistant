@@ -28,7 +28,7 @@ This technique is called **Retrieval-Augmented Generation (RAG)**. The model ans
 - **Works in many languages.** The embedding model (`multilingual-e5-small`) understands questions and documents in different languages.
 - **Answers with sources.** Each answer cites `(file name, p. N)`. The UI also shows the sources with similarity scores.
 - **No guessing.** If no passage is similar enough, the app says there is no information. It does not call the language model in that case.
-- **Safe re-upload.** Uploading a file with the same name replaces the old version. If saving fails, it performs a best-effort cleanup to remove partial data.
+- **Safe re-upload.** Uploading a file with the same name replaces the old version. The replacement runs in one database transaction, so a failed upload keeps the previous version.
 - **Two interfaces.** A React web app (main) and a small Streamlit app for quick tests.
 - **Swappable parts.** The embedder, the vector database and the LLM are separate classes. You can replace any of them without changing the rest of the code.
 
@@ -103,7 +103,7 @@ cd RAG-Document-Assistant
 
 ### 2. Set up the database
 
-Open the Supabase SQL editor and run this once. It creates the `documents` table and the `match_documents` search function. The vector size `384` must match the embedding model.
+Open the Supabase SQL editor and run this once. It creates the `documents` table and three functions: `match_documents` (search), `replace_document` (atomic upload) and `list_sources` (document list). The vector size `384` must match the embedding model.
 
 ```sql
 create extension if not exists vector;
@@ -114,6 +114,9 @@ create table if not exists documents (
   metadata jsonb not null default '{}'::jsonb,
   embedding vector(384) not null
 );
+
+-- Removes the older 3-parameter version, if you have one
+drop function if exists match_documents(vector, float, int);
 
 create or replace function match_documents(
   query_embedding vector(384),
@@ -131,6 +134,23 @@ as $$
     and 1 - (d.embedding <=> query_embedding) > match_threshold
   order by d.embedding <=> query_embedding
   limit match_count;
+$$;
+
+create or replace function replace_document(p_source text, p_rows jsonb)
+returns void language plpgsql as $$
+begin
+  -- one writer per file name at a time
+  perform pg_advisory_xact_lock(hashtext(p_source));
+  delete from documents where metadata->>'source' = p_source;
+  insert into documents (content, metadata, embedding)
+  select r->>'content', r->'metadata', (r->>'embedding')::vector
+  from jsonb_array_elements(p_rows) as r;
+end;
+$$;
+
+create or replace function list_sources()
+returns table (source text) language sql stable as $$
+  select distinct metadata->>'source' from documents order by 1;
 $$;
 ```
 
@@ -354,8 +374,6 @@ This project is a prototype. Before real use:
 - **Evaluation** is small. Next steps: a larger and more varied question set, answer faithfulness checks, and a quality gate in CI.
 - **No conversation memory.** Each question is answered on its own.
 - **Scanned PDFs, tables and images** are not supported. OCR and layout-aware parsing are possible additions.
-- **Re-upload is not one database transaction.** A SQL function called through RPC would make it atomic.
-- **The documents list** reads one value per stored chunk and may be cut by the default Supabase row limit on large tables.
 - **No authentication.** Do not use this version with sensitive data.
 
 ## Author
