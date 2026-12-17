@@ -9,15 +9,21 @@ def format_chunk(match):
     page = f", page {meta['page']}" if "page" in meta else ""
     return f"[Source: {meta['source']}{page}]\n{match['content']}"
 
-
 class RagService:
-    def __init__(self, embedder, store, llm):
+    def __init__(self, embedder, store, llm, top_k, threshold):
         self._embedder = embedder
         self._store = store
         self._llm = llm
+        self.top_k = top_k
+        self.threshold = threshold
 
     def answer(self, query, source=None):
-        matches = self._store.search(self._embedder.embed(query), source=source)
+        matches = self._store.search(
+            self._embedder.embed(query),
+            match_count=self.top_k,
+            threshold=self.threshold,
+            source=source,
+        )
         if not matches:
             return "There is no information in documents", []
         context = "\n\n---\n\n".join(format_chunk(m) for m in matches)

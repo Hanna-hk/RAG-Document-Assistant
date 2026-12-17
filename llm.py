@@ -1,16 +1,20 @@
+"""LLM provider abstractions and factory selection driven by environment variables."""
+
 import os
 
 
 class GroqLLMClient:
-    """Generates the answer with a Groq-hosted model."""
+    """LLM client for Groq-hosted models using a unified completion interface."""
 
-    def __init__(self, api_key, model):
-        from groq import Groq  # imported lazily: not needed for other providers
+    def __init__(self, api_key: str, model: str) -> None:
+        # Lazy import avoids requiring the groq package when another provider is used.
+        from groq import Groq
 
         self._client = Groq(api_key=api_key)
         self._model = model
 
-    def complete(self, system_prompt, user_message):
+    def complete(self, system_prompt: str, user_message: str) -> str:
+        """Generate a grounded response with low temperature for factual consistency."""
         completion = self._client.chat.completions.create(
             model=self._model,
             messages=[
@@ -23,16 +27,17 @@ class GroqLLMClient:
 
 
 class OpenAICompatibleLLMClient:
-    """Any OpenAI-compatible chat API: a local Ollama server (default),
-    OpenRouter, Together, Mistral, a self-hosted vLLM server, and so on."""
+    """LLM client for any OpenAI-compatible API (Ollama, vLLM, OpenRouter, Together, etc.)."""
 
-    def __init__(self, base_url, api_key, model):
-        from openai import OpenAI  # imported lazily
+    def __init__(self, base_url: str, api_key: str, model: str) -> None:
+        # Lazy import avoids requiring the openai package when using Groq.
+        from openai import OpenAI
 
         self._client = OpenAI(base_url=base_url, api_key=api_key)
         self._model = model
 
-    def complete(self, system_prompt, user_message):
+    def complete(self, system_prompt: str, user_message: str) -> str:
+        """Generate a grounded response with low temperature for factual consistency."""
         completion = self._client.chat.completions.create(
             model=self._model,
             messages=[
@@ -44,11 +49,15 @@ class OpenAICompatibleLLMClient:
         return completion.choices[0].message.content
 
 
-def create_llm_client():
-    """Build the LLM client from environment variables.
+def create_llm_client() -> GroqLLMClient | OpenAICompatibleLLMClient:
+    """Instantiate the configured LLM client from environment variables.
 
-    LLM_PROVIDER=groq (default)            -> GROQ_API_KEY, GROQ_MODEL
-    LLM_PROVIDER=openai_compatible | ollama -> LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    Supported `LLM_PROVIDER` values:
+        - `groq` (default): uses `GROQ_API_KEY` and `GROQ_MODEL`.
+        - `openai_compatible` | `ollama`: uses `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL`.
+
+    Raises:
+        ValueError: If `LLM_PROVIDER` is not a recognized option.
     """
     provider = os.getenv("LLM_PROVIDER", "groq").strip().lower()
     if provider == "groq":

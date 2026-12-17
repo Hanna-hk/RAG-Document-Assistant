@@ -1,42 +1,60 @@
+"""Unit tests for RagService using offline fakes (no model, DB, or LLM API required)."""
+
 from rag import RagService
 
 
 class FakeEmbedder:
-    def embed(self, text):
+    """Stub embedder returning a fixed query vector."""
+
+    def embed(self, text: str) -> list[float]:
         return [0.1, 0.2, 0.3]
 
 
 class FakeStore:
-    def __init__(self, matches):
+    """Stub vector store returning preconfigured search matches."""
+
+    def __init__(self, matches: list[dict]) -> None:
         self._matches = matches
 
-    def search(self, embedding, **kwargs):
+    def search(self, embedding: list[float], **kwargs) -> list[dict]:
         return self._matches
 
 
 class FakeLLM:
-    def __init__(self):
-        self.calls = []
+    """Stub LLM client that records prompts and returns a fixed response."""
 
-    def complete(self, system_prompt, user_message):
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def complete(self, system_prompt: str, user_message: str) -> str:
         self.calls.append(user_message)
         return "NovaLeaf was founded in 2018."
 
 
-def test_answer_without_matches_skips_llm():
+def test_answer_without_matches_skips_llm() -> None:
+    """Verify no LLM call is made when retrieval returns no chunks above threshold."""
     llm = FakeLLM()
+
     answer, sources = RagService(FakeEmbedder(), FakeStore([]), llm).answer("q")
+
     assert sources == []
     assert "no information" in answer.lower()
     assert llm.calls == []
 
 
-def test_answer_with_matches_passes_context_with_page():
-    matches = [{"content": "NovaLeaf was founded in 2018",
-                "metadata": {"source": "example.pdf", "page": 3},
-                "similarity": 0.9}]
+def test_answer_with_matches_passes_context_with_page() -> None:
+    """Verify retrieved chunks include source and page headers in the LLM prompt."""
+    matches = [
+        {
+            "content": "NovaLeaf was founded in 2018",
+            "metadata": {"source": "example.pdf", "page": 3},
+            "similarity": 0.9,
+        }
+    ]
     llm = FakeLLM()
+
     answer, sources = RagService(FakeEmbedder(), FakeStore(matches), llm).answer("When?")
+
     assert "2018" in answer
     assert sources == matches
     assert "example.pdf, page 3" in llm.calls[0]

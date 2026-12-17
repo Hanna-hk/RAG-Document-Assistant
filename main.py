@@ -27,8 +27,7 @@ load_dotenv()
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
 ALLOWED_CONTENT_TYPES = {"application/pdf", "application/x-pdf"}
 TOP_K = int(os.getenv("TOP_K", "5"))
-# Minimum cosine similarity for a chunk to be used. Calibrate it with
-# eval/run_retrieval_eval.py (threshold sweep) instead of guessing.
+# Minimum cosine similarity for a chunk to be used; calibrate via eval/run_retrieval_eval.py.
 SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.3"))
 CORS_ORIGINS = [
     origin.strip()
@@ -76,6 +75,8 @@ app.add_middleware(
 
 # --- Request / Response Schemas ---
 class AskRequest(BaseModel):
+    """Payload for submitting a grounded question against indexed documents."""
+
     question: str = Field(..., min_length=1, description="Natural language query.")
     source: Optional[str] = Field(
         default=None,
@@ -84,17 +85,23 @@ class AskRequest(BaseModel):
 
 
 class SourceItem(BaseModel):
+    """Citation metadata for a single retrieved document chunk."""
+
     source: str
     page: int
     similarity: float
 
 
 class AskResponse(BaseModel):
+    """Generated answer paired with the supporting source chunks."""
+
     answer: str
     sources: list[SourceItem]
 
 
 class UploadResponse(BaseModel):
+    """Ingestion summary returned after indexing a PDF."""
+
     filename: str
     chunks: int
 
@@ -128,6 +135,7 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
             detail=f"Unsupported media type: {file.content_type}. Expected application/pdf.",
         )
 
+    # Read one byte past the limit to detect oversized uploads without loading unbounded data.
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     if not content:
         raise HTTPException(
@@ -142,10 +150,10 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
         )
 
     try:
-        # Embedding is CPU-bound and blocking: keep it off the event loop.
+        # Embedding is CPU-bound and blocking: keep it off the async event loop.
         num_chunks = await run_in_threadpool(ingestor.ingest_bytes, content, filename)
     except ValueError as exc:
-        # Raised when pypdf finds no extractable text (e.g., scanned PDF)
+        # Raised when pypdf finds no extractable text (e.g., scanned PDF).
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
@@ -183,4 +191,5 @@ def ask_question(payload: AskRequest) -> AskResponse:
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate answer: {exc}",) from exc
+            detail=f"Failed to generate answer: {exc}",
+        ) from exc
