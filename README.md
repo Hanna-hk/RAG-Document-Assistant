@@ -333,7 +333,7 @@ The tests run offline using fake services, so no database, model download, or AP
 
 ## Evaluation
 
-The folder `eval/` contains a labeled question set (`dataset.json`, 14 questions: 10 with an answer and 4 without), a sample PDF (`library_guide_expanded.pdf`), and the evaluation script (`run_eval_metrics.py`).
+The folder `eval/` contains a labeled question set (`dataset.json`, 14 questions: 10 with an answer and 4 without), a sample PDF (`library_guide.pdf`), and the evaluation script (`run_eval_metrics.py`).
 
 **Full pipeline** (needs Supabase with the sample PDF uploaded, and an LLM):
 
