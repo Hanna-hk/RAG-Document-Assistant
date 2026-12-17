@@ -11,7 +11,7 @@
     "id": "q02",
     "question": "What are the library's opening hours on Saturday, and when are the last new visitors admitted?",
     "expected_answer": "It is open on Saturday from 10:00 to 15:00, and the last new visitors are admitted 30 minutes before closing.",
-    "expected_facts": ["10:00", "15:00", "thirty minutes", "30"],
+    "expected_facts": ["10:00", "15:00", ["thirty minutes", "30"]],
     "expected_page": 2,
     "answerable": true
   },
@@ -27,7 +27,7 @@
     "id": "q04",
     "question": "How many books can a member borrow at one time and what is the standard loan period?",
     "expected_answer": "A member may borrow up to 8 books at one time for a standard loan period of 21 days.",
-    "expected_facts": ["eight", "8", "21"],
+    "expected_facts": [["eight", "8"], "21"],
     "expected_page": 4,
     "answerable": true
   },
@@ -43,7 +43,7 @@
     "id": "q06",
     "question": "How many study rooms are there, how many people do they seat, and are hot meals allowed?",
     "expected_answer": "There are 4 study rooms on the second floor, each seating up to 6 people. Hot meals are not permitted.",
-    "expected_facts": ["four", "4", "six", "6", "hot meals"],
+    "expected_facts": [["four", "4"], ["six", "6"], "hot meals"],
     "expected_page": 6,
     "answerable": true
   },
@@ -59,7 +59,7 @@
     "id": "q08",
     "question": "When does story hour take place in the children's area and what is the age rule for accompaniment?",
     "expected_answer": "Story hour takes place every Wednesday at 16:00, and children under ten must be accompanied by an adult.",
-    "expected_facts": ["wednesday", "16:00", "ten", "10"],
+    "expected_facts": ["wednesday", "16:00", ["ten", "10"]],
     "expected_page": 8,
     "answerable": true
   },
@@ -67,7 +67,7 @@
     "id": "q09",
     "question": "Who is the volunteer coordinator and how many hours a month are volunteers asked to give?",
     "expected_answer": "The coordinator is Ms. Ellen Ward, and volunteers are asked to give at least 3 hours a month.",
-    "expected_facts": ["ellen ward", "three", "3"],
+    "expected_facts": ["ellen ward", ["three", "3"]],
     "expected_page": 9,
     "answerable": true
   },

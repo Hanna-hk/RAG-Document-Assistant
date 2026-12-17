@@ -6,6 +6,7 @@ Core services are wired via dependency injection at startup so providers
 (embedder, vector store, LLM) can be swapped or mocked without altering routes.
 """
 
+import logging
 import os
 from typing import Optional
 
@@ -22,6 +23,7 @@ from rag import RagService
 from stores import SupabaseVectorStore
 
 load_dotenv()
+logger = logging.getLogger(__name__)
 
 # --- Configuration ---
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
@@ -113,9 +115,10 @@ def list_documents() -> list[str]:
     try:
         return store.list_sources()
     except Exception as exc:
+        logger.exception("Failed to fetch documents")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to fetch documents: {exc}",
+            detail="Failed to fetch documents. See the server log.",
         ) from exc
 
 
@@ -159,9 +162,10 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
             detail=str(exc),
         ) from exc
     except Exception as exc:
+        logger.exception("Document ingestion failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Document ingestion failed: {exc}",
+            detail="Document ingestion failed. See the server log.",
         ) from exc
 
     return UploadResponse(filename=filename, chunks=num_chunks)
@@ -189,7 +193,8 @@ def ask_question(payload: AskRequest) -> AskResponse:
         ]
         return AskResponse(answer=answer, sources=sources)
     except Exception as exc:
+        logger.exception("Failed to generate answer")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate answer: {exc}",
+            detail="Failed to generate answer. See the server log.",
         ) from exc

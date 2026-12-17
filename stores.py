@@ -72,47 +72,24 @@ class SupabaseVectorStore:
                     raise
                 time.sleep(2 ** attempt)
 
-    def _delete_source(self, source: str) -> None:
-        """Remove all stored chunks belonging to `source`."""
-        self._with_retry(
-            lambda: self._client.table(self._table)
-            .delete()
-            .eq("metadata->>source", source)
-            .execute()
-        )
+    def replace_document(self, source: str, rows: list[dict[str, Any]]) -> None:
+        """Atomically replace all stored chunks for `source`.
 
-    def replace_document(
-        self, source: str, rows: list[dict[str, Any]], batch_size: int = 20
-    ) -> None:
-        """Replace all stored chunks for `source` with batched inserts.
-
-        This operation is not transactional: existing chunks are deleted first,
-        then new rows are inserted in batches. If an insert fails, it performs
-        a best-effort delete of `source` to avoid leaving partial data behind
-        before re-raising the original error.
+        The delete and insert run inside the `replace_document` SQL function,
+        which is a single transaction: if anything fails, the previous version
+        stays in place. Retrying is safe because each call replaces the document.
 
         Args:
             source: Document filename stored in `metadata->>source`.
             rows: Chunk records to insert.
-            batch_size: Maximum number of rows inserted per request.
         """
-        self._delete_source(source)
-        try:
-            for i in range(0, len(rows), batch_size):
-                batch = rows[i : i + batch_size]
-                self._with_retry(
-                    lambda b=batch: self._client.table(self._table).insert(b).execute()
-                )
-        except Exception:
-            try:
-                # Best-effort cleanup to avoid leaving a half-indexed document.
-                self._delete_source(source)
-            except Exception:
-                pass
-            raise
+        self._with_retry(
+            lambda: self._client.rpc(
+                "replace_document", {"p_source": source, "p_rows": rows}
+            ).execute()
+        )
 
     def list_sources(self) -> list[str]:
         """Return a sorted list of unique document filenames currently indexed."""
-        response = self._client.table(self._table).select("metadata->>source").execute()
-        sources = {row["source"] for row in response.data if row.get("source")}
-        return sorted(sources)
+        response = self._client.rpc("list_sources", {}).execute()
+        return [row["source"] for row in response.data]

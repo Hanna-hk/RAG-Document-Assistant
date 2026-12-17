@@ -1,3 +1,13 @@
+"""End-to-end RAG evaluation harness for retrieval, generation, and refusal metrics.
+
+Runs the labeled questions in `eval/dataset.json` against the configured
+`RagService` (requiring Supabase with the sample PDF indexed and an active LLM
+provider), prints a summary, and writes detailed results to `eval/results.json`.
+
+Run from the project root:
+    python -m eval.run_eval_metrics
+"""
+
 import json
 import os
 import re
@@ -5,40 +15,124 @@ from pathlib import Path
 import numpy as np
 from dotenv import load_dotenv
 from embedders import SentenceTransformerEmbedder
-from llm import GroqLLMClient
+from llm import create_llm_client
 from rag import RagService
 from stores import SupabaseVectorStore
+
 load_dotenv()
 DATASET_PATH = Path(__file__).parent / "dataset.json"
 RESULTS_PATH = Path(__file__).parent / "results.json"
 SOURCE_FILTER = None
-def compute_fact_recall(answer, expected_facts) -> float:
+
+
+def contains_term(text: str, term: str) -> bool:
+    """Check whether `term` appears as a whole term in `text` (case-insensitive).
+
+    Prevents partial numeric/word collisions (for example, `"10"` will not match
+    `"10:00"` or `"0.10"`).
+
+    Args:
+        text: Text to search within (typically the generated answer).
+        term: Expected word, phrase, or number to match.
+
+    Returns:
+        `True` if `term` matches as a standalone term, otherwise `False`.
+    """
+    pattern = rf"(?<![\w.:]){re.escape(term)}(?!\w|[.:]\d)"
+    return re.search(pattern, text, re.IGNORECASE) is not None
+
+
+def compute_fact_recall(answer: str, expected_facts: list) -> float:
+    """Compute the fraction of expected facts present in `answer`.
+
+    Each item in `expected_facts` may be a single string or a list of
+    acceptable variants (a fact counts as matched if any variant appears).
+
+    Args:
+        answer: Model-generated answer text.
+        expected_facts: Expected fact strings or lists of equivalent variants.
+
+    Returns:
+        Recall score in `[0.0, 1.0]`. Returns `1.0` when `expected_facts` is empty.
+    """
     if not expected_facts:
         return 1.0
-    ans_lower = answer.lower()
     matched = 0
     for fact in expected_facts:
         variants = fact if isinstance(fact, list) else [fact]
-        if any(v.lower() in ans_lower for v in variants):
+        if any(contains_term(answer, v) for v in variants):
             matched += 1
     return matched / len(expected_facts)
 
-def compute_semantic_sim(embedder, text_a, text_b) -> float:
+
+def compute_semantic_sim(embedder, text_a: str, text_b: str) -> float:
+    """Compute cosine similarity between two texts using normalized embeddings.
+
+    Because `embedder.embed()` returns unit-normalized vectors, the dot product
+    equals cosine similarity.
+
+    Args:
+        embedder: Embedding client exposing `embed(text: str) -> list[float]`.
+        text_a: First text (typically the generated answer).
+        text_b: Second text (typically the reference answer).
+
+    Returns:
+        Dot-product similarity score as a Python float.
+    """
     va = np.array(embedder.embed(text_a))
     vb = np.array(embedder.embed(text_b))
     return float(np.dot(va, vb))
-def check_citation_page(answer, expected_page) -> bool:
+
+
+def check_citation_page(answer: str, expected_page: int) -> bool:
+    """Check whether `answer` cites `expected_page` inline.
+
+    Looks for inline citations matching `(<source>, p. <N>)`.
+
+    Args:
+        answer: Model-generated answer text.
+        expected_page: Gold 1-indexed page number expected to be cited.
+
+    Returns:
+        `True` if `expected_page` appears in the extracted citation page numbers.
+    """
     cited_pages = [int(p) for p in re.findall(r"[^)]+,\s*p\.\s*(\d+)", answer)]
     return expected_page in cited_pages
-def page_of(s):
+
+
+def page_of(s: dict):
+    """Extract the page number from either a flat or nested source record.
+
+    Supports both API-shaped dicts (`{"page": N}`) and raw vector store match
+    dicts (`{"metadata": {"page": N}}`).
+
+    Args:
+        s: Source dictionary returned by `RagService.answer()`.
+
+    Returns:
+        The page number if present, otherwise `None`.
+    """
     return s["page"] if "page" in s else (s.get("metadata") or {}).get("page")
-def main():
+
+
+def main() -> None:
+    """Run full-pipeline evaluation over `dataset.json` and save `results.json`.
+
+    Measures Hit@5 and MRR for retrieval, fact recall, semantic similarity,
+    and citation page accuracy on answerable cases, and refusal rate on
+    unanswerable cases. Uses `TOP_K` and `SIMILARITY_THRESHOLD` from the
+    environment (defaulting to `5` and `0.3`).
+    """
     print("Loading dataset and models...", flush=True)
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
     embedder = SentenceTransformerEmbedder()
     store = SupabaseVectorStore(os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"])
-    llm = GroqLLMClient(os.environ["GROQ_API_KEY"], os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"))
-    rag = RagService(embedder=embedder, store=store, llm=llm)
+    llm = create_llm_client()
+    config = {
+        "top_k": int(os.getenv("TOP_K", "5")),
+        "threshold": float(os.getenv("SIMILARITY_THRESHOLD", "0.3")),
+    }
+    rag = RagService(embedder=embedder, store=store, llm=llm, **config)
 
     pos_cases = [x for x in dataset if x["answerable"]]
     neg_cases = [x for x in dataset if not x["answerable"]]
@@ -50,8 +144,8 @@ def main():
     print(f"Running eval on {len(dataset)} cases...", flush=True)
     for item in dataset:
         res = rag.answer(item["question"], source=SOURCE_FILTER)
-        if isinstance(res,tuple):
-            answer,sources = res
+        if isinstance(res, tuple):
+            answer, sources = res
         else:
             answer = res["answer"]
             sources = res["sources"]
@@ -94,8 +188,13 @@ def main():
         "negative_refusal_rate": round(neg_correct_refusals / len(neg_cases), 3),
     }
 
-    RESULTS_PATH.write_text(json.dumps({"summary": summary, "details": details}, indent=2), encoding="utf-8")
-    print("\n=== Deterministic Eval Summary (threshold=0.80) ===")
+    RESULTS_PATH.write_text(
+        json.dumps({"config": config, "summary": summary, "details": details}, indent=2),
+        encoding="utf-8",
+    )
+    print(f"\n=== Eval summary {config} ===")
     print(json.dumps(summary, indent=2))
+
+
 if __name__ == "__main__":
     main()

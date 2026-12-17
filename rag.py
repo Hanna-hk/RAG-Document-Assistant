@@ -19,7 +19,7 @@ def format_chunk(match: dict[str, Any]) -> str:
         Formatted string combining the source header and chunk text.
     """
     meta = match["metadata"]
-    page = f", page {meta['page']}" if "page" in meta else ""
+    page = f", p. {meta['page']}" if "page" in meta else ""
     return f"[Source: {meta['source']}{page}]\n{match['content']}"
 
 
@@ -31,8 +31,8 @@ class RagService:
         embedder: Any,
         store: Any,
         llm: Any,
-        top_k: int,
-        threshold: float,
+        top_k: int = 5,
+        threshold: float = 0.3,
     ) -> None:
         """Initialize the RAG service with injected components and search settings.
 

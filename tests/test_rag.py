@@ -57,4 +57,19 @@ def test_answer_with_matches_passes_context_with_page() -> None:
 
     assert "2018" in answer
     assert sources == matches
-    assert "example.pdf, page 3" in llm.calls[0]
+    assert "example.pdf, p. 3" in llm.calls[0]
+
+def test_search_settings_are_passed_to_store() -> None:
+    """Verify top_k, threshold and source filter reach the vector store."""
+
+    class RecordingStore:
+        def search(self, embedding: list[float], **kwargs) -> list[dict]:
+            self.kwargs = kwargs
+            return []
+
+    store = RecordingStore()
+    RagService(FakeEmbedder(), store, FakeLLM(), top_k=3, threshold=0.7).answer(
+        "q", source="a.pdf"
+    )
+
+    assert store.kwargs == {"match_count": 3, "threshold": 0.7, "source": "a.pdf"}
