@@ -35,6 +35,8 @@ This technique is called **Retrieval-Augmented Generation (RAG)**. The model ans
 
 ## How it works
 
+https://github.com/user-attachments/assets/40e09450-60ff-4d6c-8046-ecd0c6581d05
+
 There are two flows: adding a document, and asking a question.
 
 ```text
