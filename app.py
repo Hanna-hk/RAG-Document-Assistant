@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 from embedders import SentenceTransformerEmbedder
 from ingest import DocumentIngestor
-from llm import GroqLLMClient
+from llm import create_llm_client
 from rag import RagService
 from stores import SupabaseVectorStore
 
@@ -41,10 +41,7 @@ def build_services() -> tuple[DocumentIngestor, RagService]:
         url=os.environ["SUPABASE_URL"],
         key=os.environ["SUPABASE_KEY"],
     )
-    llm = GroqLLMClient(
-        api_key=os.environ["GROQ_API_KEY"],
-        model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
-    )
+    llm = create_llm_client()
 
     ingestor = DocumentIngestor(
         embedder=embedder,
@@ -56,6 +53,8 @@ def build_services() -> tuple[DocumentIngestor, RagService]:
         embedder=embedder,
         store=store,
         llm=llm,
+        top_k=5,
+        threshold=0.3,
     )
     return ingestor, rag_service
 
@@ -73,9 +72,8 @@ if uploaded_file:
         try:
             with st.spinner("Processing document..."):
                 count = ingestor.ingest(uploaded_file, filename=uploaded_file.name)
-                st.success(f"Document loaded: {count} chunks stored.")
             st.session_state["ingested_file"] = file_id
-            st.success("Document has been loaded to the base!")
+            st.success(f"Document loaded: {count} chunks stored.")
         except Exception as e:
             st.error(f"Failed to process document: {e}")
 
@@ -88,8 +86,9 @@ if query:
     st.write(answer)
 
     # Display retrieved source citations and similarity scores for transparency.
-    with st.expander("Sources"):
-        for s in sources:
-            meta = s["metadata"]
-            page = f", p. {meta['page']}" if "page" in meta else ""
-            st.write(f"- {meta['source']}{page} (similarity: {s['similarity']:.2f})")
+    if sources:
+        with st.expander("Sources"):
+            for s in sources:
+                meta = s["metadata"]
+                page = f", p. {meta['page']}" if "page" in meta else ""
+                st.write(f"- {meta['source']}{page} (similarity: {s['similarity']:.2f})")
