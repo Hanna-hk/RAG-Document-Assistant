@@ -11,12 +11,13 @@ from typing import Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from embedders import SentenceTransformerEmbedder
 from ingest import DocumentIngestor
-from llm import GroqLLMClient
+from llm import create_llm_client
 from rag import RagService
 from stores import SupabaseVectorStore
 
@@ -25,6 +26,10 @@ load_dotenv()
 # --- Configuration ---
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
 ALLOWED_CONTENT_TYPES = {"application/pdf", "application/x-pdf"}
+TOP_K = int(os.getenv("TOP_K", "5"))
+# Minimum cosine similarity for a chunk to be used. Calibrate it with
+# eval/run_retrieval_eval.py (threshold sweep) instead of guessing.
+SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.3"))
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
@@ -37,10 +42,7 @@ store = SupabaseVectorStore(
     url=os.environ["SUPABASE_URL"],
     key=os.environ["SUPABASE_KEY"],
 )
-llm = GroqLLMClient(
-    api_key=os.environ["GROQ_API_KEY"],
-    model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
-)
+llm = create_llm_client()
 
 ingestor = DocumentIngestor(
     embedder=embedder,
@@ -48,7 +50,13 @@ ingestor = DocumentIngestor(
     chunk_size=150,
     overlap=30,
 )
-rag_service = RagService(embedder=embedder, store=store, llm=llm)
+rag_service = RagService(
+    embedder=embedder,
+    store=store,
+    llm=llm,
+    top_k=TOP_K,
+    threshold=SIMILARITY_THRESHOLD,
+)
 
 # --- FastAPI Application ---
 app = FastAPI(
@@ -120,7 +128,7 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
             detail=f"Unsupported media type: {file.content_type}. Expected application/pdf.",
         )
 
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -134,7 +142,8 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
         )
 
     try:
-        num_chunks = ingestor.ingest_bytes(content, filename)
+        # Embedding is CPU-bound and blocking: keep it off the event loop.
+        num_chunks = await run_in_threadpool(ingestor.ingest_bytes, content, filename)
     except ValueError as exc:
         # Raised when pypdf finds no extractable text (e.g., scanned PDF)
         raise HTTPException(
