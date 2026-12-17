@@ -161,8 +161,16 @@ def ask_question(payload: AskRequest) -> AskResponse:
         )
 
     try:
-        result = rag_service.answer(question, source=payload.source)
-        return AskResponse(**result)
+        answer, matches = rag_service.answer(question, source=payload.source)
+        sources = [
+            SourceItem(
+                source=m["metadata"]["source"],
+                page=m["metadata"].get("page", 0),
+                similarity=m["similarity"],
+            )
+            for m in matches
+        ]
+        return AskResponse(answer=answer, sources=sources)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

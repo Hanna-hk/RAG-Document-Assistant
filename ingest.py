@@ -2,6 +2,7 @@ import logging
 
 from pypdf import PdfReader
 from utils import chunk_text
+import io
 
 logger = logging.getLogger(__name__)
 
@@ -41,3 +42,6 @@ class DocumentIngestor:
         self._store.replace_document(filename, rows)
         logger.info("Stored %d chunks from %s", len(rows), filename)
         return len(rows)
+
+    def ingest_bytes(self, data, filename):
+        return self.ingest(io.BytesIO(data), filename)

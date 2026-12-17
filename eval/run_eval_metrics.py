@@ -30,6 +30,8 @@ def compute_semantic_sim(embedder, text_a, text_b) -> float:
 def check_citation_page(answer, expected_page) -> bool:
     cited_pages = [int(p) for p in re.findall(r"[^)]+,\s*p\.\s*(\d+)", answer)]
     return expected_page in cited_pages
+def page_of(s):
+    return s["page"] if "page" in s else (s.get("metadata") or {}).get("page")
 def main():
     print("Loading dataset and models...", flush=True)
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
@@ -55,7 +57,7 @@ def main():
             sources = res["sources"]
 
         if item["answerable"]:
-            pages = [s.get("page") for s in sources]
+            pages = [page_of(s) for s in sources]
             if item["expected_page"] in pages:
                 hit_at_5 += 1
                 rr_sum += 1.0 / (pages.index(item["expected_page"]) + 1)
@@ -93,7 +95,7 @@ def main():
     }
 
     RESULTS_PATH.write_text(json.dumps({"summary": summary, "details": details}, indent=2), encoding="utf-8")
-    print("\n=== Deterministic Eval Summary (threshold=0.30) ===")
+    print("\n=== Deterministic Eval Summary (threshold=0.80) ===")
     print(json.dumps(summary, indent=2))
 if __name__ == "__main__":
     main()
