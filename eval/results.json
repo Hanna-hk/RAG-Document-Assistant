@@ -1,0 +1,176 @@
+{
+  "config": {
+    "top_k": 5,
+    "threshold": 0.3
+  },
+  "summary": {
+    "retrieval_hit_at_5": 1.0,
+    "retrieval_mrr": 1.0,
+    "avg_fact_recall": 1.0,
+    "avg_semantic_similarity": 0.959,
+    "citation_page_accuracy": 0.4,
+    "negative_refusal_rate": 1.0
+  },
+  "details": [
+    {
+      "id": "q01",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.864,
+      "citation_page_ok": true,
+      "retrieved_pages": [
+        1,
+        2,
+        2,
+        1,
+        10
+      ],
+      "answer": "The Maple Street Library opened in 1987 (library_guide.pdf, p. 1). The building was previously used as a post office (library_guide.pdf, p. 1)."
+    },
+    {
+      "id": "q02",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.956,
+      "citation_page_ok": false,
+      "retrieved_pages": [
+        2,
+        2,
+        9,
+        8,
+        10
+      ],
+      "answer": "The library is open on Saturday from 10:00 to 15:00. The last new visitors are admitted thirty minutes before closing, which is at 14:30 on Saturdays."
+    },
+    {
+      "id": "q03",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.944,
+      "citation_page_ok": true,
+      "retrieved_pages": [
+        3,
+        9,
+        9,
+        5,
+        8
+      ],
+      "answer": "The annual fee for visitors from other towns is 12 euros. (library_guide.pdf, p. 3)"
+    },
+    {
+      "id": "q04",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.956,
+      "citation_page_ok": true,
+      "retrieved_pages": [
+        4,
+        3,
+        5,
+        3,
+        5
+      ],
+      "answer": "A member may borrow up to eight books at one time (library_guide.pdf, p. 4). The standard loan period is 21 days (library_guide.pdf, p. 4)."
+    },
+    {
+      "id": "q05",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.966,
+      "citation_page_ok": false,
+      "retrieved_pages": [
+        5,
+        5,
+        4,
+        2,
+        2
+      ],
+      "answer": "The daily late fee per book is 0.20 euros. Borrowing is paused when unpaid fees reach 10 euros."
+    },
+    {
+      "id": "q06",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.985,
+      "citation_page_ok": false,
+      "retrieved_pages": [
+        6,
+        8,
+        2,
+        6,
+        1
+      ],
+      "answer": "There are 4 study rooms. Each room seats up to 6 people. Hot meals are not allowed in the study rooms."
+    },
+    {
+      "id": "q07",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.973,
+      "citation_page_ok": true,
+      "retrieved_pages": [
+        7,
+        7,
+        5,
+        5,
+        6
+      ],
+      "answer": "Black and white printing costs 0.10 euros per page, while colour printing costs 0.50 euros per page (library_guide.pdf, p. 7)."
+    },
+    {
+      "id": "q08",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.978,
+      "citation_page_ok": false,
+      "retrieved_pages": [
+        8,
+        8,
+        6,
+        2,
+        6
+      ],
+      "answer": "Story hour takes place every Wednesday at 16:00 in the children's area. Children under ten must be accompanied by an adult."
+    },
+    {
+      "id": "q09",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.994,
+      "citation_page_ok": false,
+      "retrieved_pages": [
+        9,
+        9,
+        8,
+        10,
+        6
+      ],
+      "answer": "Ms. Ellen Ward is the volunteer coordinator and volunteers are asked to give at least three hours a month."
+    },
+    {
+      "id": "q10",
+      "fact_recall": 1.0,
+      "semantic_sim": 0.979,
+      "citation_page_ok": false,
+      "retrieved_pages": [
+        10,
+        10,
+        2,
+        2,
+        4
+      ],
+      "answer": "Book donations are received on Friday afternoons at the front desk. Books that are not added to the collection are offered at the spring book sale."
+    },
+    {
+      "id": "neg01",
+      "refused": true,
+      "answer": "There is no information in the documents."
+    },
+    {
+      "id": "neg02",
+      "refused": true,
+      "answer": "There is no information in the documents."
+    },
+    {
+      "id": "neg03",
+      "refused": true,
+      "answer": "There is no information in the documents."
+    },
+    {
+      "id": "neg04",
+      "refused": true,
+      "answer": "There is no information in the documents."
+    }
+  ]
+}
