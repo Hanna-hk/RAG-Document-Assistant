@@ -9,10 +9,16 @@ T = TypeVar("T")
 
 
 class SupabaseVectorStore:
-    """Manages document chunk embeddings and cosine similarity search in Supabase."""
+    """Manages document chunk embeddings and similarity search in Supabase."""
 
     def __init__(self, url: str, key: str, table: str = "documents") -> None:
-        """Initialize the Supabase client targeting the specified vector table."""
+        """Initialize the Supabase client targeting the specified vector table.
+
+        Args:
+            url: Supabase project URL.
+            key: Supabase API key.
+            table: Target table name storing chunk content, metadata, and embeddings.
+        """
         self._client = create_client(url, key)
         self._table = table
 
@@ -23,7 +29,17 @@ class SupabaseVectorStore:
         threshold: float = 0.8,
         source: Optional[str] = None,
     ) -> list[dict[str, Any]]:
-        """Return top-matching chunks above `threshold` via the `match_documents` RPC."""
+        """Return top-matching chunks above `threshold` via the `match_documents` RPC.
+
+        Args:
+            embedding: Query embedding vector.
+            match_count: Maximum number of matching chunks to return.
+            threshold: Minimum similarity score required for a match.
+            source: Optional filename filter (`metadata->>source`).
+
+        Returns:
+            List of matching chunk records returned by the RPC.
+        """
         response = self._client.rpc(
             "match_documents",
             {
@@ -36,7 +52,18 @@ class SupabaseVectorStore:
         return response.data
 
     def _with_retry(self, fn: Callable[[], T], attempts: int = 3) -> T:
-        """Execute a database call with exponential backoff for transient errors."""
+        """Execute a database call with exponential backoff on exceptions.
+
+        Sleeps `2 ** attempt` seconds between failed attempts and re-raises
+        the final exception if all attempts fail.
+
+        Args:
+            fn: Zero-argument callable performing the database operation.
+            attempts: Maximum number of execution attempts.
+
+        Returns:
+            The return value of `fn`.
+        """
         for attempt in range(attempts):
             try:
                 return fn()
@@ -57,7 +84,18 @@ class SupabaseVectorStore:
     def replace_document(
         self, source: str, rows: list[dict[str, Any]], batch_size: int = 20
     ) -> None:
-        """Atomically replace all chunks for `source`, rolling back partial inserts on failure."""
+        """Replace all stored chunks for `source` with batched inserts.
+
+        This operation is not transactional: existing chunks are deleted first,
+        then new rows are inserted in batches. If an insert fails, it performs
+        a best-effort delete of `source` to avoid leaving partial data behind
+        before re-raising the original error.
+
+        Args:
+            source: Document filename stored in `metadata->>source`.
+            rows: Chunk records to insert.
+            batch_size: Maximum number of rows inserted per request.
+        """
         self._delete_source(source)
         try:
             for i in range(0, len(rows), batch_size):
@@ -67,7 +105,7 @@ class SupabaseVectorStore:
                 )
         except Exception:
             try:
-                # Avoid leaving a half-indexed document in the store.
+                # Best-effort cleanup to avoid leaving a half-indexed document.
                 self._delete_source(source)
             except Exception:
                 pass
