@@ -29,7 +29,8 @@ logger = logging.getLogger(__name__)
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
 ALLOWED_CONTENT_TYPES = {"application/pdf", "application/x-pdf"}
 TOP_K = int(os.getenv("TOP_K", "5"))
-# Minimum cosine similarity for a chunk to be used; calibrate via eval/run_retrieval_eval.py.
+# Minimum cosine similarity for a chunk to be used.
+# Check changes with: python -m eval.run_eval_metrics
 SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.3"))
 CORS_ORIGINS = [
     origin.strip()

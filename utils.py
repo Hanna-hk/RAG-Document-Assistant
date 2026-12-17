@@ -22,9 +22,11 @@ def chunk_text(text, chunk_size=500, overlap=50):
             f"overlap ({overlap}) must be smaller than chunk_size ({chunk_size})"
         )
     words = text.split()
-    chunks=[]
+    chunks = []
 
-    for i in range (0, len(words), chunk_size-overlap):
-        chunk = " ". join(words[i:i+chunk_size])
-        chunks.append(chunk)
+    for i in range(0, len(words), chunk_size - overlap):
+        chunks.append(" ".join(words[i:i + chunk_size]))
+        if i + chunk_size >= len(words):
+            break
+
     return chunks
