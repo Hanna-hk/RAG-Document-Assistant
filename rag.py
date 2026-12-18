@@ -46,9 +46,7 @@ class RagService:
         self.top_k = top_k
         self.threshold = threshold
 
-    def answer(
-        self, query: str, source: Optional[str] = None
-    ) -> tuple[str, list[dict[str, Any]]]:
+    def answer(self, query: str, source: Optional[str] = None) -> tuple[str, list[dict[str, Any]]]:
         """Generate a grounded answer for `query` using retrieved document chunks.
         If no chunks meet `self.threshold`, returns a fallback message without
         calling the LLM.
