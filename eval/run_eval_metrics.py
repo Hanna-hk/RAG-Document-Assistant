@@ -1,8 +1,6 @@
 """End-to-end RAG evaluation harness for retrieval, generation, and refusal metrics.
-
 Runs the labeled questions in `eval/dataset.json` against the configured
 `RagService`, prints a summary, and writes detailed results to `eval/results.json`.
-
 Run from the project root:
     python -m eval.run_eval_metrics
 """
@@ -68,7 +66,7 @@ def compute_fact_recall(answer: str, expected_facts: list) -> float:
     """Compute the fraction of expected facts present in `answer`.
 
     Each entry in `expected_facts` may be a string or a list of acceptable
-    variants; a fact counts as matched if any variant appears.
+    variants. A fact counts as matched if any variant appears.
 
     Args:
         answer: Model-generated answer text.
@@ -84,21 +82,6 @@ def compute_fact_recall(answer: str, expected_facts: list) -> float:
         for fact in expected_facts
     )
     return matched / len(expected_facts)
-
-
-def page_of(source: dict):
-    """Extract a page number from a flat or nested source dictionary.
-
-    Supports both `{"page": N}` and `{"metadata": {"page": N}}`.
-
-    Args:
-        source: Source record returned by `RagService.answer()`.
-
-    Returns:
-        The page number if present, otherwise `None`.
-    """
-    return source.get("page") if source.get("page") is not None else (source.get("metadata") or {}).get("page")
-
 
 def is_refusal(answer: str, sources: list) -> bool:
     """Determine whether the pipeline refused to answer an unanswerable query.
@@ -143,7 +126,7 @@ def main() -> None:
             details.append({"id": item["id"], "refused": refused, "answer": answer})
             continue
 
-        pages = [page_of(s) for s in sources]
+        pages = [s["metadata"].get("page") for s in sources]
         expected_page = item["expected_page"]
         hits.append(float(expected_page in pages))
 

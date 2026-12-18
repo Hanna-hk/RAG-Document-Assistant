@@ -66,12 +66,11 @@ If the search finds nothing above the similarity threshold, the app returns "The
 | LLM | Groq (default), or any OpenAI-compatible API such as a local Ollama server |
 | Tests | `pytest`, `pytest-mock` |
 
-## Project structure
+## Project Structure
 
 ```text
 .
 ├── main.py               # FastAPI backend: GET /documents, POST /documents, POST /ask
-├── app.py                # Streamlit interface (alternative)
 ├── ingest.py             # Read PDF, chunk, embed, store
 ├── rag.py                # Search + build prompt + generate the answer
 ├── embedders.py          # Embedding model wrapper (E5 prefixes, normalized vectors)
@@ -80,10 +79,14 @@ If the search finds nothing above the similarity threshold, the app returns "The
 ├── utils.py              # Text chunker (overlapping word windows)
 ├── frontend/             # React + Vite web app
 │   └── src/App.jsx       # Upload, document filter, chat, sources
+├── sql/                  # Database schema and pgvector SQL functions (schema.sql)
 ├── eval/                 # Evaluation dataset, sample PDF, and metrics script
 ├── tests/                # Automated unit tests
-├── requirements.txt
-└── .env                  # Your secrets (never commit this file)
+├── requirements.txt      # Python dependencies
+├── .env.example          # Example environment variables
+├── .env                  # Your secrets (never commit this file)
+├── .gitignore            # Git ignore rules
+└── README.md
 ```
 
 The classes `SentenceTransformerEmbedder`, `SupabaseVectorStore` and the LLM client are passed into `DocumentIngestor` and `RagService` through their constructors (dependency injection). This makes the code easy to test with fake objects and easy to change.
@@ -105,64 +108,13 @@ cd RAG-Document-Assistant
 ```
 
 ### 2. Set up the database
+## Database Setup (Supabase)
 
-Open the Supabase SQL editor and run this once. It creates the `documents` table and three functions: `match_documents` (search), `replace_document` (atomic upload) and `list_sources` (document list). The vector size `384` must match the embedding model.
+Run `sql/schema.sql` once in the Supabase SQL Editor to set up the database. It enables `pgvector`, creates the `documents` table, and defines three SQL functions:
 
-```sql
-create extension if not exists vector;
-
-create table if not exists documents (
-  id bigserial primary key,
-  content text not null,
-  metadata jsonb not null default '{}'::jsonb,
-  embedding vector(384) not null
-);
-
--- Removes the older 3-parameter version, if you have one
-drop function if exists match_documents(vector, float, int);
-
-create or replace function match_documents(
-  query_embedding vector(384),
-  match_threshold float,
-  match_count int,
-  filter_source text default null
-)
-returns table (id bigint, content text, metadata jsonb, similarity float)
-language sql stable
-as $$
-  select d.id, d.content, d.metadata,
-         1 - (d.embedding <=> query_embedding) as similarity
-  from documents d
-  where (filter_source is null or d.metadata->>'source' = filter_source)
-    and 1 - (d.embedding <=> query_embedding) > match_threshold
-  order by d.embedding <=> query_embedding
-  limit match_count;
-$$;
-
-create or replace function replace_document(p_source text, p_rows jsonb)
-returns void language plpgsql as $$
-begin
-  -- one writer per file name at a time
-  perform pg_advisory_xact_lock(hashtext(p_source));
-  delete from documents where metadata->>'source' = p_source;
-  insert into documents (content, metadata, embedding)
-  select r->>'content', r->'metadata', (r->>'embedding')::vector
-  from jsonb_array_elements(p_rows) as r;
-end;
-$$;
-
-create or replace function list_sources()
-returns table (source text) language sql stable as $$
-  select distinct metadata->>'source' from documents order by 1;
-$$;
-```
-
-Optional, when you have many documents: add a vector index to make search faster.
-
-```sql
-create index if not exists documents_embedding_idx
-  on documents using hnsw (embedding vector_cosine_ops);
-```
+* `match_documents` - searches for the most similar chunks above a cosine similarity threshold (with an optional filename filter).
+* `replace_document` - atomically replaces all chunks for a given document using an advisory lock to prevent concurrent write conflicts.
+* `list_sources` - returns a sorted list of unique indexed filenames.
 
 ### 3. Create the `.env` file
 

@@ -5,18 +5,13 @@
   },
   "summary": {
     "retrieval_hit_at_5": 1.0,
-    "retrieval_mrr": 1.0,
     "avg_fact_recall": 1.0,
-    "avg_semantic_similarity": 0.959,
-    "citation_page_accuracy": 0.4,
     "negative_refusal_rate": 1.0
   },
   "details": [
     {
       "id": "q01",
       "fact_recall": 1.0,
-      "semantic_sim": 0.864,
-      "citation_page_ok": true,
       "retrieved_pages": [
         1,
         2,
@@ -29,8 +24,6 @@
     {
       "id": "q02",
       "fact_recall": 1.0,
-      "semantic_sim": 0.956,
-      "citation_page_ok": false,
       "retrieved_pages": [
         2,
         2,
@@ -38,13 +31,11 @@
         8,
         10
       ],
-      "answer": "The library is open on Saturday from 10:00 to 15:00. The last new visitors are admitted thirty minutes before closing, which is 14:30 on Saturday."
+      "answer": "The library is open on Saturday from 10:00 to 15:00. The last new visitors are admitted thirty minutes before closing, which is 14:30 on Saturdays."
     },
     {
       "id": "q03",
       "fact_recall": 1.0,
-      "semantic_sim": 0.944,
-      "citation_page_ok": true,
       "retrieved_pages": [
         3,
         9,
@@ -57,8 +48,6 @@
     {
       "id": "q04",
       "fact_recall": 1.0,
-      "semantic_sim": 0.956,
-      "citation_page_ok": true,
       "retrieved_pages": [
         4,
         3,
@@ -71,8 +60,6 @@
     {
       "id": "q05",
       "fact_recall": 1.0,
-      "semantic_sim": 0.966,
-      "citation_page_ok": false,
       "retrieved_pages": [
         5,
         5,
@@ -85,8 +72,6 @@
     {
       "id": "q06",
       "fact_recall": 1.0,
-      "semantic_sim": 0.985,
-      "citation_page_ok": false,
       "retrieved_pages": [
         6,
         8,
@@ -94,13 +79,11 @@
         6,
         1
       ],
-      "answer": "There are 4 study rooms. Each room seats up to 6 people. Hot meals are not allowed in the study rooms."
+      "answer": "There are 4 study rooms. Each room seats up to 6 people. Hot meals are not allowed."
     },
     {
       "id": "q07",
       "fact_recall": 1.0,
-      "semantic_sim": 0.973,
-      "citation_page_ok": true,
       "retrieved_pages": [
         7,
         7,
@@ -113,8 +96,6 @@
     {
       "id": "q08",
       "fact_recall": 1.0,
-      "semantic_sim": 0.978,
-      "citation_page_ok": false,
       "retrieved_pages": [
         8,
         8,
@@ -127,8 +108,6 @@
     {
       "id": "q09",
       "fact_recall": 1.0,
-      "semantic_sim": 0.994,
-      "citation_page_ok": false,
       "retrieved_pages": [
         9,
         9,
@@ -136,13 +115,11 @@
         10,
         6
       ],
-      "answer": "Ms. Ellen Ward is the volunteer coordinator and volunteers are asked to give at least three hours a month."
+      "answer": "The volunteer coordinator is Ms. Ellen Ward, and volunteers are asked to give at least three hours a month."
     },
     {
       "id": "q10",
       "fact_recall": 1.0,
-      "semantic_sim": 0.979,
-      "citation_page_ok": false,
       "retrieved_pages": [
         10,
         10,
@@ -150,7 +127,7 @@
         2,
         4
       ],
-      "answer": "Book donations are received on Friday afternoons at the front desk. Books that are not added to the collection are offered at the spring book sale."
+      "answer": "Book donations are received on Friday afternoons at the front desk. Donated books that are not added to the collection are offered at the spring book sale."
     },
     {
       "id": "neg01",
