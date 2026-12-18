@@ -2,7 +2,6 @@
 
 import os
 
-
 class GroqLLMClient:
     """LLM client for Groq-hosted models using a unified completion interface."""
 
@@ -27,7 +26,7 @@ class GroqLLMClient:
 
 
 class OpenAICompatibleLLMClient:
-    """LLM client for any OpenAI-compatible API (Ollama, vLLM, OpenRouter, Together, etc.)."""
+    """LLM client for any OpenAI-compatible API."""
 
     def __init__(self, base_url: str, api_key: str, model: str) -> None:
         # Lazy import avoids requiring the openai package when using Groq.

@@ -2,18 +2,15 @@
 
 import time
 from typing import Any, Callable, Optional, TypeVar
-
 from supabase import create_client
 
 T = TypeVar("T")
-
 
 class SupabaseVectorStore:
     """Manages document chunk embeddings and similarity search in Supabase."""
 
     def __init__(self, url: str, key: str, table: str = "documents") -> None:
         """Initialize the Supabase client targeting the specified vector table.
-
         Args:
             url: Supabase project URL.
             key: Supabase API key.
@@ -26,11 +23,10 @@ class SupabaseVectorStore:
         self,
         embedding: list[float],
         match_count: int = 5,
-        threshold: float = 0.8,
+        threshold: float = 0.3,
         source: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         """Return top-matching chunks above `threshold` via the `match_documents` RPC.
-
         Args:
             embedding: Query embedding vector.
             match_count: Maximum number of matching chunks to return.
@@ -53,7 +49,6 @@ class SupabaseVectorStore:
 
     def _with_retry(self, fn: Callable[[], T], attempts: int = 3) -> T:
         """Execute a database call with exponential backoff on exceptions.
-
         Sleeps `2 ** attempt` seconds between failed attempts and re-raises
         the final exception if all attempts fail.
 
@@ -80,7 +75,7 @@ class SupabaseVectorStore:
         stays in place. Retrying is safe because each call replaces the document.
 
         Args:
-            source: Document filename stored in `metadata->>source`.
+            source: Document filename stored in `metadata->source`.
             rows: Chunk records to insert.
         """
         self._with_retry(

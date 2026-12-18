@@ -205,12 +205,6 @@ Open `http://localhost:5173`.
 2. Choose one document, or leave the filter on all documents.
 3. Ask a question. Read the answer and open the sources to check the pages.
 
-### Streamlit alternative
-
-```bash
-streamlit run app.py
-```
-
 ## Configuration
 
 Set these in `.env`. Only the first three are required with the default provider.

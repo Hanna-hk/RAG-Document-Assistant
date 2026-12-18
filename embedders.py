@@ -8,10 +8,8 @@ required by E5-family embedding models (`query:` vs. `passage:` prefixes).
 
 class SentenceTransformerEmbedder:
     """Generate L2-normalized multilingual embeddings using SentenceTransformers.
-
     E5 models are trained with asymmetric input prefixes to distinguish search
-    queries from document passages. Applying these prefixes consistently
-    improves retrieval accuracy during cosine similarity search.
+    queries from document passages.
     """
 
     def __init__(self, model_name: str = "intfloat/multilingual-e5-small") -> None:
@@ -27,14 +25,10 @@ class SentenceTransformerEmbedder:
                 `"intfloat/multilingual-e5-small"` (384-dimensional vectors).
         """
         from sentence_transformers import SentenceTransformer
-
         self._model = SentenceTransformer(model_name)
-
     def embed(self, text: str) -> list[float]:
         """Encode a single user search query into a normalized embedding vector.
-
         Prepends the `"query: "` prefix required by E5 models.
-
         Args:
             text: Raw natural-language search query.
 
@@ -49,9 +43,6 @@ class SentenceTransformerEmbedder:
 
     def embed_many(self, texts: list[str]) -> list[list[float]]:
         """Encode a batch of document chunks into normalized embedding vectors.
-
-        Prepends the `"passage: "` prefix required by E5 models.
-
         Args:
             texts: Sequence of document text chunks to embed.
 

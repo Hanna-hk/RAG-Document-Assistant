@@ -3,13 +3,10 @@
 import io
 import logging
 from typing import BinaryIO, Union
-
 from pypdf import PdfReader
-
 from utils import chunk_text
 
 logger = logging.getLogger(__name__)
-
 
 class DocumentIngestor:
     """Extracts text from PDFs, chunks it with page metadata, and indexes embeddings."""
@@ -25,7 +22,7 @@ class DocumentIngestor:
         """Parse a PDF, embed its chunks, and replace any existing version in the store.
 
         Args:
-            file: Path or file-like object containing PDF bytes (e.g., Streamlit UploadedFile).
+            file: Path or file-like object containing PDF bytes.
             filename: Source identifier stored in each chunk's metadata for citations.
 
         Returns:
@@ -61,5 +58,5 @@ class DocumentIngestor:
         return len(rows)
 
     def ingest_bytes(self, data: bytes, filename: str) -> int:
-        """Ingest a PDF from raw bytes (used by the FastAPI upload endpoint)."""
+        """Ingest a PDF from raw bytes in memory without saving it to disk."""
         return self.ingest(io.BytesIO(data), filename)

@@ -11,11 +11,11 @@ def chunk_text(text, chunk_size=500, overlap=50):
             text (str): The input text to split into chunks.
             chunk_size (int, optional): Number of words per chunk. Defaults to 500.
             overlap (int, optional): Number of words shared between consecutive
-                chunks. Must be smaller than `chunk_size`.
+            chunks. Must be smaller than `chunk_size`.
 
         Returns:
             list[str]: A list of text chunks. Returns an empty list if `text`
-                is empty.
+            is empty.
         """
     if overlap >= chunk_size:
         raise ValueError(

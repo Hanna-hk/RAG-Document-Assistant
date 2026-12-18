@@ -1,8 +1,7 @@
 """End-to-end RAG evaluation harness for retrieval, generation, and refusal metrics.
 
 Runs the labeled questions in `eval/dataset.json` against the configured
-`RagService` (requiring Supabase with the sample PDF indexed and an active LLM
-provider), prints a summary, and writes detailed results to `eval/results.json`.
+`RagService`, prints a summary, and writes detailed results to `eval/results.json`.
 
 Run from the project root:
     python -m eval.run_eval_metrics
@@ -26,12 +25,11 @@ SOURCE_FILTER = "library_guide.pdf"
 
 def contains_term(text: str, term: str) -> bool:
     """Check whether `term` appears as a whole term in `text` (case-insensitive).
-
     Prevents partial numeric/word collisions (for example, `"10"` will not match
     `"10:00"` or `"0.10"`).
 
     Args:
-        text: Text to search within (typically the generated answer).
+        text: Text to search within (the generated answer).
         term: Expected word, phrase, or number to match.
 
     Returns:
@@ -66,14 +64,13 @@ def compute_fact_recall(answer: str, expected_facts: list) -> float:
 
 def compute_semantic_sim(embedder, text_a: str, text_b: str) -> float:
     """Compute cosine similarity between two texts using normalized embeddings.
-
     Because `embedder.embed()` returns unit-normalized vectors, the dot product
     equals cosine similarity.
 
     Args:
         embedder: Embedding client exposing `embed(text: str) -> list[float]`.
-        text_a: First text (typically the generated answer).
-        text_b: Second text (typically the reference answer).
+        text_a: First text (the generated answer).
+        text_b: Second text (the reference answer).
 
     Returns:
         Dot-product similarity score as a Python float.
@@ -85,7 +82,6 @@ def compute_semantic_sim(embedder, text_a: str, text_b: str) -> float:
 
 def check_citation_page(answer: str, expected_page: int) -> bool:
     """Check whether `answer` cites `expected_page` inline.
-
     Looks for inline citations matching `(<source>, p. <N>)`.
 
     Args:
@@ -102,7 +98,6 @@ def check_citation_page(answer: str, expected_page: int) -> bool:
 
 def page_of(s: dict):
     """Extract the page number from either a flat or nested source record.
-
     Supports both API-shaped dicts (`{"page": N}`) and raw vector store match
     dicts (`{"metadata": {"page": N}}`).
 
@@ -117,11 +112,10 @@ def page_of(s: dict):
 
 def main() -> None:
     """Run full-pipeline evaluation over `dataset.json` and save `results.json`.
-
     Measures Hit@5 and MRR for retrieval, fact recall, semantic similarity,
     and citation page accuracy on answerable cases, and refusal rate on
     unanswerable cases. Uses `TOP_K` and `SIMILARITY_THRESHOLD` from the
-    environment (defaulting to `5` and `0.3`).
+    environment.
     """
     print("Loading dataset and models...", flush=True)
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
@@ -143,12 +137,7 @@ def main() -> None:
     details = []
     print(f"Running eval on {len(dataset)} cases...", flush=True)
     for item in dataset:
-        res = rag.answer(item["question"], source=SOURCE_FILTER)
-        if isinstance(res, tuple):
-            answer, sources = res
-        else:
-            answer = res["answer"]
-            sources = res["sources"]
+        answer, sources = rag.answer(item["question"], source=SOURCE_FILTER)
 
         if item["answerable"]:
             pages = [page_of(s) for s in sources]

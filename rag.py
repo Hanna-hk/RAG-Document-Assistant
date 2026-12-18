@@ -9,11 +9,9 @@ Answer concisely in Markdown."""
 
 def format_chunk(match: dict[str, Any]) -> str:
     """Format a retrieved chunk with a `[Source: ...]` header for LLM context.
-
     Args:
         match: Vector store match containing `content` and `metadata`
-            (with `source` and optional `page`).
-
+        (with `source` and optional `page`).
     Returns:
         Formatted string combining the source header and chunk text.
     """
@@ -52,10 +50,8 @@ class RagService:
         self, query: str, source: Optional[str] = None
     ) -> tuple[str, list[dict[str, Any]]]:
         """Generate a grounded answer for `query` using retrieved document chunks.
-
         If no chunks meet `self.threshold`, returns a fallback message without
         calling the LLM.
-
         Args:
             query: User question to answer.
             source: Optional document filename to restrict retrieval to.
