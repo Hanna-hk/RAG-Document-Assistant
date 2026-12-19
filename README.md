@@ -63,7 +63,7 @@ If the search finds nothing above the similarity threshold, the app returns "The
 | PDF reading | `pypdf` |
 | Embeddings | `sentence-transformers` with `intfloat/multilingual-e5-small` (384 dimensions) |
 | Vector database | Supabase with `pgvector` |
-| LLM | Groq (default), or any OpenAI-compatible API such as a local Ollama server |
+| LLM | OpenAI-compatible client (defaults to local Ollama; supports Groq, OpenRouter, OpenAI, and other compatible APIs) |
 | Tests | `pytest`, `pytest-mock` |
 
 ## Project Structure
@@ -98,12 +98,12 @@ The classes `SentenceTransformerEmbedder`, `SupabaseVectorStore` and the LLM cli
 - Python 3.10 to 3.12 recommended (very new Python versions may not be supported by all dependencies yet)
 - Node.js 18 or newer
 - A [Supabase](https://supabase.com) project
-- An LLM: a [Groq](https://console.groq.com) API key, or a local model (see [Choose an LLM provider](#choose-an-llm-provider))
+- An OpenAI-compatible LLM: a local [Ollama](https://ollama.com) server (default, no API key required) or any hosted provider such as [Groq](https://console.groq.com) or OpenRouter (see [Choose an LLM provider](#choose-an-llm-provider))
 
 ### 1. Get the code
 
 ```bash
-git clone https://github.com/Hanna-hk/RAG-Document-Assistant.git
+git clone [https://github.com/Hanna-hk/RAG-Document-Assistant.git](https://github.com/Hanna-hk/RAG-Document-Assistant.git)
 cd RAG-Document-Assistant
 ```
 
@@ -121,9 +121,14 @@ Run `sql/schema.sql` once in the Supabase SQL Editor to set up the database. It 
 Create a file named `.env` in the project root:
 
 ```env
-SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_URL=[https://your-project.supabase.co](https://your-project.supabase.co)
 SUPABASE_KEY=your-supabase-key
-GROQ_API_KEY=your-groq-api-key
+
+# Optional: omit LLM_* to use local Ollama by default,
+# or point to any OpenAI-compatible API:
+LLM_BASE_URL=[https://api.groq.com/openai/v1](https://api.groq.com/openai/v1)
+LLM_API_KEY=your-api-key
+LLM_MODEL=openai/gpt-oss-120b
 ```
 
 All other settings are optional. See [Configuration](#configuration).
@@ -165,12 +170,9 @@ Set these in `.env`. Only the first three are required with the default provider
 |---|---|---|
 | `SUPABASE_URL` | none | Your Supabase project URL. |
 | `SUPABASE_KEY` | none | Your Supabase key. Use it only on the backend. |
-| `GROQ_API_KEY` | none | Groq key (needed when `LLM_PROVIDER=groq`). |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq model name. |
-| `LLM_PROVIDER` | `groq` | `groq`, or `openai_compatible` (also `ollama`). |
-| `LLM_BASE_URL` | `http://localhost:11434/v1` | API address for the OpenAI-compatible provider. |
-| `LLM_API_KEY` | `ollama` | API key for that provider (local Ollama accepts any text). |
-| `LLM_MODEL` | `qwen2.5:7b` | Model name for that provider. |
+| `LLM_BASE_URL` | `http://localhost:11434/v1` | Base URL for any OpenAI-compatible API. |
+| `LLM_API_KEY` | `ollama` | API key for the target endpoint (local Ollama accepts any non-empty string). |
+| `LLM_MODEL` | `qwen2.5:7b` | Model identifier served by the target endpoint. |
 | `TOP_K` | `5` | How many chunks to retrieve (FastAPI backend). |
 | `SIMILARITY_THRESHOLD` | `0.3` | Minimum similarity for a chunk to be used (FastAPI backend). See the note below. |
 | `MAX_UPLOAD_MB` | `20` | Largest PDF accepted. |
@@ -184,32 +186,25 @@ Chunk size (150 words) and overlap (30 words) are set in `main.py` and `app.py`.
 
 ## Choose an LLM provider
 
-The app talks to the LLM through one method, `complete(system_prompt, user_message)`. You choose the provider with environment variables.
+The app talks to the LLM through a single `OpenAICompatibleLLMClient` (`complete(system_prompt, user_message)`). By default it connects to a local Ollama server; for any hosted provider, set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `.env`.
 
-**Groq (default)**
+**Local model with Ollama (default, no API key)**
 
-```env
-LLM_PROVIDER=groq
-GROQ_API_KEY=your-groq-api-key
-```
-
-**Local model with Ollama (no external API)**
-
-1. Install [Ollama](https://ollama.com) and download a model: `ollama pull qwen2.5:7b` (use `qwen2.5:3b` on a weak computer).
-2. Add to `.env`:
+1. Install [Ollama](https://ollama.com) and pull a model: `ollama pull qwen2.5:7b` (use `qwen2.5:3b` on a weak computer).
+2. Leave `LLM_*` unset in `.env`, or set them explicitly:
 
 ```env
-LLM_PROVIDER=ollama
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_API_KEY=ollama
 LLM_MODEL=qwen2.5:7b
 ```
 
-**Another OpenAI-compatible service**
+**Hosted OpenAI-compatible API (example: Groq)**
 
 ```env
-LLM_PROVIDER=openai_compatible
-LLM_BASE_URL=https://your-provider.example/v1
-LLM_API_KEY=your-key
-LLM_MODEL=model-name
+LLM_BASE_URL=[https://api.groq.com/openai/v1](https://api.groq.com/openai/v1)
+LLM_API_KEY=your-groq-api-key
+LLM_MODEL=openai/gpt-oss-120b
 ```
 
 Restart the backend after changing `.env`. Small local models are usually slower and less accurate than large hosted ones.
@@ -262,7 +257,7 @@ Use `"source": "report.pdf"` to search one document only. Response:
 | `400` | The file is not a `.pdf`, is empty, has no readable text (for example a scan), or the question is empty. |
 | `413` | The file is larger than `MAX_UPLOAD_MB`. |
 | `415` | The content type is not a PDF. |
-| `422` | The request body is invalid. |
+| `422` | Request payload validation failed. |
 | `500` | A server or provider error (database or LLM). See the backend log. |
 
 ## Testing
@@ -313,7 +308,7 @@ Smoke test on `eval/dataset.json` (**14 questions:** 10 answerable, 4 unanswerab
 | `Not Found` at `http://localhost:8000/` | Normal. The API has no home page. Open `/docs`. |
 | Browser cannot reach the backend right after start | The embedding model is still loading. Wait for `Application startup complete`. |
 | Model download fails | Check your internet connection and access to huggingface.co. You can download the model on another computer, save it with `SentenceTransformer("intfloat/multilingual-e5-small").save("e5-small-local")`, copy the folder, and pass its path to `SentenceTransformerEmbedder`. |
-| `Error code: 403 ... Access denied` when answering | The LLM provider rejected the request from your network. Switch to another provider or a local model (see [Choose an LLM provider](#choose-an-llm-provider)). |
+| `Error code: 403 ... Access denied` when answering | The hosted provider rejected the request from your network. Switch `LLM_BASE_URL` to local Ollama or another OpenAI-compatible endpoint. |
 | `KeyError: 'SUPABASE_URL'` or similar at start | A value is missing in `.env`, or `.env` is not in the project root. |
 | The browser shows a CORS error | Add the frontend address to `CORS_ORIGINS`, for example `http://localhost:5174` if Vite uses another port. |
 | Answers are often "no information" | The threshold may be too high, or the document has no text layer. Lower `SIMILARITY_THRESHOLD` and re-test. |
