@@ -31,7 +31,7 @@
         8,
         10
       ],
-      "answer": "The library is open on Saturday from 10:00 to 15:00. The last new visitors are admitted thirty minutes before closing, which is 14:30 on Saturdays."
+      "answer": "The library is open on Saturday from 10:00 to 15:00. The last new visitors are admitted thirty minutes before closing, which is 14:30 on Saturday."
     },
     {
       "id": "q03",
@@ -79,7 +79,7 @@
         6,
         1
       ],
-      "answer": "There are 4 study rooms. Each room seats up to 6 people. Hot meals are not allowed."
+      "answer": "There are 4 study rooms. Each room seats up to 6 people. Hot meals are not allowed in the study rooms."
     },
     {
       "id": "q07",
@@ -115,7 +115,7 @@
         10,
         6
       ],
-      "answer": "The volunteer coordinator is Ms. Ellen Ward, and volunteers are asked to give at least three hours a month."
+      "answer": "Ms. Ellen Ward is the volunteer coordinator and volunteers are asked to give at least three hours a month."
     },
     {
       "id": "q10",
@@ -127,7 +127,7 @@
         2,
         4
       ],
-      "answer": "Book donations are received on Friday afternoons at the front desk. Donated books that are not added to the collection are offered at the spring book sale."
+      "answer": "Book donations are received on Friday afternoons at the front desk. Books that are not added to the collection are offered at the spring book sale."
     },
     {
       "id": "neg01",
