@@ -4,7 +4,7 @@ Upload PDF files and ask questions about them in plain language. The app finds t
 
 This technique is called **Retrieval-Augmented Generation (RAG)**. The model answers only from your documents, so every answer is easy to check.
 
-https://github.com/user-attachments/assets/40e09450-60ff-4d6c-8046-ecd0c6581d05
+https://github.com/user-attachments/assets/0f3118b9-dc03-4a6d-88f6-95ca5b3947da
 
 ## Contents
 
