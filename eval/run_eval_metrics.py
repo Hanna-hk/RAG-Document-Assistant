@@ -111,7 +111,7 @@ def main() -> None:
 
     config = {
         "top_k": int(os.getenv("TOP_K", "5")),
-        "threshold": float(os.getenv("SIMILARITY_THRESHOLD", "0.3")),
+        "threshold": float(os.getenv("SIMILARITY_THRESHOLD", "0.7")),
     }
     rag = RagService(embedder=embedder, store=store, llm=llm, **config)
 

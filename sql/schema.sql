@@ -1,7 +1,6 @@
 create extension if not exists vector;
 
 -- Core table storing document chunks, their metadata (source, page), and 384-dim embeddings.
--- add an HNSW index on `embedding` (vector_cosine_ops) when scaling up.
 create table if not exists documents (
   id bigserial primary key,
   content text not null,

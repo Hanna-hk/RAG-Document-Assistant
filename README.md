@@ -158,17 +158,17 @@ Open `http://localhost:5173`.
 
 Set these in `.env`. Only the first two are required.
 
-| Variable | Default | Description |
-|---|---|---|
-| `SUPABASE_URL` | none | Your Supabase project URL. |
-| `SUPABASE_KEY` | none | Your Supabase key. Keep it on the backend only. |
+| Variable | Default                     | Description |
+|---|-----------------------------|---|
+| `SUPABASE_URL` | none                        | Your Supabase project URL. |
+| `SUPABASE_KEY` | none                        | Your Supabase key. Keep it on the backend only. |
 | `LLM_BASE_URL` | `http://localhost:11434/v1` | Base URL of an OpenAI-compatible API. |
-| `LLM_API_KEY` | `ollama` | API key (local Ollama accepts any non-empty value). |
-| `LLM_MODEL` | `qwen2.5:7b` | Model name on the chosen endpoint. |
-| `TOP_K` | `5` | How many chunks to retrieve. |
-| `SIMILARITY_THRESHOLD` | `0.3` | Minimum similarity for a chunk to be used. |
-| `MAX_UPLOAD_MB` | `20` | Largest PDF accepted. |
-| `CORS_ORIGINS` | `http://localhost:5173` | Allowed frontend addresses, separated by commas. |
+| `LLM_API_KEY` | `ollama`                    | API key (local Ollama accepts any non-empty value). |
+| `LLM_MODEL` | `qwen2.5:7b`                | Model name on the chosen endpoint. |
+| `TOP_K` | `5`                         | How many chunks to retrieve. |
+| `SIMILARITY_THRESHOLD` | `0.7`                       | Minimum similarity for a chunk to be used. |
+| `MAX_UPLOAD_MB` | `20`                        | Largest PDF accepted. |
+| `CORS_ORIGINS` | `http://localhost:5173`     | Allowed frontend addresses, separated by commas. |
 
 Frontend: set `VITE_API_URL` (default `http://localhost:8000`) if the API runs somewhere else.
 
@@ -285,7 +285,7 @@ The script measures three things:
 | `avg_fact_recall` | Does the answer contain the expected facts? |
 | `negative_refusal_rate` | Does the app refuse to answer when the document has no answer? |
 
-**Latest results** (`qwen2.5:7b` via local Ollama, `top_k=5`, `threshold=0.3`):
+**Latest results** (`qwen2.5:7b` via local Ollama, `top_k=5`, `threshold=0.7`):
 
 | Metric | Result |
 |---|---:|

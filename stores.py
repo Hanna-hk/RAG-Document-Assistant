@@ -23,7 +23,7 @@ class SupabaseVectorStore:
         self,
         embedding: list[float],
         match_count: int = 5,
-        threshold: float = 0.3,
+        threshold: float = 0.7,
         source: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         """Return top-matching chunks above `threshold` via the `match_documents` RPC.

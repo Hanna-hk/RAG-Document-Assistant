@@ -29,7 +29,7 @@ class RagService:
         store: Any,
         llm: Any,
         top_k: int = 5,
-        threshold: float = 0.3,
+        threshold: float = 0.7,
     ) -> None:
         """Initialize the RAG service with injected components and search settings.
 

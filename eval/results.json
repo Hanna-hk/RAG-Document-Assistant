@@ -1,7 +1,7 @@
 {
   "config": {
     "top_k": 5,
-    "threshold": 0.3
+    "threshold": 0.7
   },
   "summary": {
     "retrieval_hit_at_5": 1.0,
@@ -19,7 +19,7 @@
         1,
         10
       ],
-      "answer": "The Maple Street Library opened in 1987 (library_guide.pdf, p. 1). The building was previously used as a post office (library_guide.pdf, p. 1)."
+      "answer": "The Maple Street Library opened in 1987 (file.pdf, p. 1). The building was previously used as a post office (file.pdf, p. 1)."
     },
     {
       "id": "q02",
@@ -31,7 +31,7 @@
         8,
         10
       ],
-      "answer": "The library is open on Saturday from 10:00 to 15:00. The last new visitors are admitted thirty minutes before closing, which is 14:30 on Saturday."
+      "answer": "The library is open on Saturday from 10:00 to 15:00. The last new visitors are admitted thirty minutes before closing, which is at 14:30 on Saturday."
     },
     {
       "id": "q03",
@@ -43,7 +43,7 @@
         5,
         8
       ],
-      "answer": "The annual fee for visitors from other towns is 12 euros. (library_guide.pdf, p. 3)"
+      "answer": "The annual fee for visitors from other towns is 12 euros (file.pdf, p. 3)."
     },
     {
       "id": "q04",
@@ -55,7 +55,7 @@
         3,
         5
       ],
-      "answer": "A member may borrow up to eight books at one time (library_guide.pdf, p. 4). The standard loan period is 21 days (library_guide.pdf, p. 4)."
+      "answer": "A member may borrow up to eight books at one time (file.pdf, p. 4). The standard loan period is 21 days (file.pdf, p. 4)."
     },
     {
       "id": "q05",
@@ -79,7 +79,7 @@
         6,
         1
       ],
-      "answer": "There are 4 study rooms. Each room seats up to 6 people. Hot meals are not allowed in the study rooms."
+      "answer": "There are 4 study rooms on the second floor. Each room seats up to 6 people. Hot meals are not allowed in the study rooms. (file.pdf, p. 6)"
     },
     {
       "id": "q07",
@@ -91,7 +91,7 @@
         5,
         6
       ],
-      "answer": "Black and white printing costs 0.10 euros per page, while colour printing costs 0.50 euros per page (library_guide.pdf, p. 7)."
+      "answer": "Black and white printing costs 0.10 euros per page, while colour printing costs 0.50 euros per page (file.pdf, p. 7)."
     },
     {
       "id": "q08",
@@ -115,7 +115,7 @@
         10,
         6
       ],
-      "answer": "Ms. Ellen Ward is the volunteer coordinator and volunteers are asked to give at least three hours a month."
+      "answer": "The volunteer coordinator is Ms. Ellen Ward. Volunteers are asked to give at least three hours a month."
     },
     {
       "id": "q10",
