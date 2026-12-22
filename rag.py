@@ -3,8 +3,8 @@
 from typing import Any, Optional
 SYSTEM_PROMPT = """You are an assistant that answers STRICTLY based on the given context.
 If there is no answer in the context, reply: "There is no information in the documents."
-Always end every factual sentence with an inline citation copied from the chunk header, e.g. (file.pdf, p. 3).
-Answer concisely in Markdown."""
+Always end every factual sentence with an inline citation copied EXACTLY
+from the [Source: ...] header of the chunk you used, for example (report.pdf, p. 3)."""
 
 
 def format_chunk(match: dict[str, Any]) -> str:
@@ -70,4 +70,6 @@ class RagService:
         answer = self._llm.complete(
             SYSTEM_PROMPT, f"Context:\n{context}\n\nQuery: {query}"
         )
+        if "There is no information in the documents" in answer:
+            return answer, []
         return answer, matches

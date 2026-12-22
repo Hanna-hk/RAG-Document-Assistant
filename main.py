@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 # --- Configuration ---
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
-ALLOWED_CONTENT_TYPES = {"application/pdf", "application/x-pdf"}
+ALLOWED_CONTENT_TYPES = {"application/pdf"}
 TOP_K = int(os.getenv("TOP_K", "5"))
 # Minimum cosine similarity for a chunk to be used.
 # Check changes with: python -m eval.run_eval_metrics

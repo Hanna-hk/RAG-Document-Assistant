@@ -1,4 +1,4 @@
-def chunk_text(text, chunk_size=500, overlap=50):
+def chunk_text(text, chunk_size=150, overlap=30):
     """
         Split text into overlapping chunks of words.
 
